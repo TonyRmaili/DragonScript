@@ -1,18 +1,15 @@
 # What the app's backend needs to run (Python 3.12), pinned to the versions
 # it's tested with. Install:  py -m pip install -r requirements.txt
-# The data cleaners (app/data_cleaning) aren't part of the app and have
-# their own needs; they're not listed here.
 #
 # Check for known security holes:  py -m pip_audit -r requirements.txt
 # (last checked Dec 2026: none). Security-related pins: fastapi, starlette,
-# python-multipart, python-dotenv.
+# python-multipart.
 fastapi==0.165.0
 starlette==1.10.0
 uvicorn==0.55.0
 pydantic==2.12.3
 python-multipart==0.0.34
 openai==2.6.0
-python-dotenv==1.2.4
 keyring==25.7.0
 lancedb==0.41.0
 pyarrow==26.0.1

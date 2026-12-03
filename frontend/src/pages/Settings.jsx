@@ -3,7 +3,6 @@ import useProfileStore from "../store/ProfileStore";
 import { tokens, untilMidnight, useAiStore } from "../store/AiStore";
 import { useAssistantStore } from "../store/AssistantStore";
 import { textareaCls } from "./Catalogues/catalogueStyle";
-import deleteSkull from "../assets/deleteSkull.svg";
 import { INK, InkHeading, ParchmentSheet, Title } from "../styles/parchment";
 import { ghostBtn } from "../styles/parchmentForm";
 import { THEMES, TOKENS, contrast, getAppearance, loadAppearance, saveAppearance, tokenHex } from "../styles/theme";
@@ -457,7 +456,6 @@ function Profiles() {
 
               {doomed === p.name && (
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-sm bg-bad/[0.06] px-3 py-2">
-                  <img src={deleteSkull} alt="" className="h-5 w-5" />
                   <span className="text-sm text-ink">
                     Delete <span className="font-semibold">{p.name}</span> and everything in it: characters, campaigns, notes, chats and homebrew? This can't be undone.
                   </span>

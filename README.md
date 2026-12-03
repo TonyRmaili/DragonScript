@@ -69,4 +69,6 @@ This work includes material taken from the System Reference Document 5.1 ("SRD 5
 
 This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
-The SRD content in `backend/app/catalogue_data/` stays under that Creative Commons license. The license for DragonScript's own code is still to be decided.
+The SRD content in `backend/app/catalogue_data/` stays under that Creative Commons license.
+
+DragonScript itself: © 2026 TonyRmaili. You may use DragonScript and share unmodified copies of it for free; modifying it or selling it is not allowed. See [LICENSE](LICENSE) for the exact terms.

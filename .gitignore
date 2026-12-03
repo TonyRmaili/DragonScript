@@ -32,6 +32,6 @@ TODO.txt
 ignore_this.txt
 versions
 clone
-5etools_json/
 test
 test_markdown.md
+backend/app/database/library/

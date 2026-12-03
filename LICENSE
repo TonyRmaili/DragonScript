@@ -1,0 +1,45 @@
+DragonScript License
+
+Copyright (c) 2026 TonyRmaili. All rights reserved, except as granted below.
+
+"DragonScript" means the DragonScript app (its installer and the installed
+program) and the source code in this repository.
+
+YOU MAY, FREE OF CHARGE:
+
+1. Download, install and use DragonScript, for yourself or with others
+   (for example, to run your games).
+
+2. Share unmodified copies of DragonScript (the installer, or this
+   repository as published) with anyone, as long as you do not charge for
+   them and this license comes with every copy.
+
+YOU MAY NOT:
+
+1. Modify DragonScript, or share modified versions of it or works based on
+   its source code.
+
+2. Sell DragonScript, or charge money for copies of it or for access to it.
+
+3. Remove or change this license, the copyright notice, or the credits and
+   legal notices shown in the app.
+
+NOT COVERED BY THIS LICENSE:
+
+- The System Reference Document content in backend/app/catalogue_data/ is
+  material by Wizards of the Coast LLC under the Creative Commons
+  Attribution 4.0 International License (see README.md). You may use it
+  under that license.
+
+- The third-party libraries DragonScript is built with (Electron, React,
+  FastAPI and others) remain under their own licenses.
+
+NO WARRANTY:
+
+DragonScript is provided "as is", without warranty of any kind, express or
+implied. In no event shall the author be liable for any claim, damages or
+other liability arising from the use of DragonScript or from being unable
+to use it. Keep backups of your data.
+
+For any use not allowed above, ask for permission: use "Send a report" in
+the app (About page).

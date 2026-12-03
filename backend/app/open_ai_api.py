@@ -1,5 +1,4 @@
 from openai import OpenAI
-from dotenv import load_dotenv
 import os
 import base64
 from pydantic import ValidationError
@@ -7,12 +6,8 @@ from app.file_handler import FileHandler
 
 class OpenAIApi:
     def __init__(self, api_key: str | None = None):
-        # AI config. api_key: the profile's own key (app/api_keys.py). The app
-        # always passes it; without one it is read from .env, which only the
-        # data cleaners rely on.
-        if api_key is None:
-            load_dotenv(override=True)
-            api_key = os.getenv("OPENAI_API_KEY")
+        # AI config. api_key: the profile's own key (app/api_keys.py), which
+        # the app always passes. Keys are never read from files.
         self.api_key = api_key
         self.client = OpenAI(
             api_key=self.api_key

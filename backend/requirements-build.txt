@@ -1,0 +1,5 @@
+# Everything above, plus what turns the backend into backend.exe.
+# desktop's `npm run dist` installs this into backend/.venv-build by itself.
+-r requirements.txt
+pyinstaller==6.8.0
+pyinstaller-hooks-contrib==2024.7

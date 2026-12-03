@@ -1,0 +1,37 @@
+# ── libraries (installed with npm install / pip install, never stored) ──
+node_modules/
+venv/
+.venv*/
+
+# ── Python's own leftovers ──
+__pycache__/
+*.py[cod]
+
+# ── secrets ──
+.env
+.env.*
+
+# ── your data (each profile's characters, campaigns, chats…) ──
+save_files/
+
+# ── what the builds make (made fresh from the code each time) ──
+frontend/dist/
+backend/build/
+backend/dist/
+desktop/dist/
+
+# ── logs, editors, the operating system ──
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ── your own scratch files ──
+TODO.txt
+ignore_this.txt
+versions
+clone
+5etools_json/
+test
+test_markdown.md

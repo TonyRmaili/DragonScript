@@ -4,12 +4,13 @@ import { INK, InkChoice, InkHeading, ParchmentSheet, Title } from "../styles/par
 import { ghostBtn } from "../styles/parchmentForm";
 import { textareaCls } from "./Catalogues/catalogueStyle";
 import { API_BASE } from "../utils/api";
-import { APP_NAME, DATA_FOLDER } from "../utils/appInfo";
+import { APP_NAME } from "../utils/appInfo";
+import { Ext, Fine, inLinkCls } from "./aboutParts";
 
 /* ═══════════════════════════════════════════════════════════════════
    About — one parchment sheet with three parts, reached from the header:
 
-     How to use      a walk through the app, one topic per area
+     How to use      the contents' link to the guide (its own page: Guide.jsx)
      Send a report   a bug, a wish or anything else, to the developer
                      (backend: routers/about.py, through a Google Form)
      Legal           the SRD credits, what the app is and isn't,
@@ -22,41 +23,16 @@ import { APP_NAME, DATA_FOLDER } from "../utils/appInfo";
    Wizards of the Coast's trademarks, which the SRD licence doesn't cover.
    ═══════════════════════════════════════════════════════════════════ */
 
+// The contents line: a part of this page (id), or another page (to).
 const PARTS = [
-  { id: "about-guide", label: "How to use" },
+  { to: "/Guide", label: "How to use" },
   { id: "about-report", label: "Send a report" },
   { id: "about-legal", label: "Legal" },
 ];
 
+const contentsCls = "text-ink underline decoration-dotted underline-offset-4 hover:text-rubric";
+
 const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-
-/* ─── small pieces ─── */
-
-// One topic of the guide: a title and its text.
-function Topic({ title, children }) {
-  return (
-    <div className="mb-7">
-      <h5 className="mb-1.5 text-[18px] tracking-wide text-ink">{title}</h5>
-      <div className="space-y-2 text-[15px] leading-relaxed text-ink">{children}</div>
-    </div>
-  );
-}
-
-// A bulleted list in ink.
-const List = ({ children }) => <ul className="ml-5 list-disc space-y-1 marker:text-ink-faint">{children}</ul>;
-
-// The name of something on screen (a button, a tab, a page).
-const Ui = ({ children }) => <span className="font-semibold">{children}</span>;
-
-// A link to a website, opened in the normal browser.
-const Ext = ({ href, children }) => (
-  <a href={href} target="_blank" rel="noreferrer" className="break-words underline decoration-dotted underline-offset-2 hover:text-rubric">
-    {children ?? href}
-  </a>
-);
-
-// A legal paragraph: the same ink, a little smaller.
-const Fine = ({ children }) => <p className="text-[14px] leading-relaxed text-ink">{children}</p>;
 
 /* ─── the page ─── */
 
@@ -91,144 +67,20 @@ export default function About() {
         <nav className="mb-10 flex flex-wrap items-baseline gap-x-2 text-sm" aria-label="On this page">
           <span className={`italic ${INK.faded}`}>On this page:</span>
           {PARTS.map((p, i) => (
-            <React.Fragment key={p.id}>
+            <React.Fragment key={p.label}>
               {i > 0 && <span className={INK.faint}>·</span>}
-              <button type="button" onClick={() => goTo(p.id)} className="text-ink underline decoration-dotted underline-offset-4 hover:text-rubric">
-                {p.label}
-              </button>
+              {p.to ? (
+                <Link to={p.to} className={contentsCls}>
+                  {p.label}
+                </Link>
+              ) : (
+                <button type="button" onClick={() => goTo(p.id)} className={contentsCls}>
+                  {p.label}
+                </button>
+              )}
             </React.Fragment>
           ))}
         </nav>
-
-        {/* ─── How to use ─── */}
-        <section id="about-guide" className="mb-12 scroll-mt-4">
-          <InkHeading>How to use</InkHeading>
-
-          <Topic title="Profiles">
-            <p>
-              Everything you make belongs to a profile. Anyone sharing this computer can have their own, with their own characters, campaigns and notes.
-              Make, switch, rename or delete profiles in <Ui>Settings → Profiles</Ui>; the one in use shows under <Ui>Settings</Ui> in the header.
-            </p>
-          </Topic>
-
-          <Topic title="Characters">
-            <p>
-              <Ui>Create</Ui> walks you through a new character step by step: race, class, background and the rest. Leave a step on random and it's picked
-              for you, or turn random off and choose yourself. To fill in a sheet by hand, turn random off and create right away.
-            </p>
-            <p>
-              <Ui>Sheets</Ui> opens your characters, several at once if you like: handy for a whole party. Each sheet has two sides:
-            </p>
-            <List>
-              <li>
-                <Ui>Define</Ui>, where the character is set up: class, feats and options, spellbook, resources, inventory, abilities, minions, biography,
-                lore, and anything custom.
-              </li>
-              <li>
-                <Ui>Play</Ui>, for the table: attacks, spells, resources, hit points and rests. Rest one character, or the whole party from the top bar.
-              </li>
-            </List>
-          </Topic>
-
-          <Topic title="Catalogues">
-            <p>
-              Races, classes, spells, items, feats, backgrounds, monsters and optional features, plus rules, lore and a toolkit to look things up. Filter a
-              list to find what you need, and open an entry to read it as a card.
-            </p>
-            <p>
-              Make your own entries, or copy one and change it. Give each a <Ui>Source</Ui>: <Ui>Homebrew</Ui>, a book you own, your campaign,
-              whatever helps you find it again; the source filter then shows just those. Your entries are shared by every profile on this
-              computer, and updates never touch them. Right-click an entry for its options: copy, and for your own, edit or delete.
-            </p>
-          </Topic>
-
-          <Topic title="Card windows">
-            <p>
-              Entries, statblocks and other details open as card windows on top of the page. Drag them by their top, resize them from the edges, and
-              minimize them when you need the room: minimized cards wait in the <Ui>CardDeck</Ui> at the bottom.
-            </p>
-          </Topic>
-
-          <Topic title="The footer">
-            <p>Move the mouse to the bottom edge of the window and the footer slides up:</p>
-            <List>
-              <li>
-                <Ui>Omni-Search</Ui> searches every catalogue at once.
-              </li>
-              <li>
-                <Ui>DiceTower</Ui> rolls dice, keeps a log of the rolls, and saves your favourite sets of dice as loadouts.
-              </li>
-              <li>
-                <Ui>Assistant</Ui> answers questions and paints pictures (see below).
-              </li>
-              <li>
-                <Ui>CardDeck</Ui> holds your minimized cards.
-              </li>
-            </List>
-            <p>The dice tower and the assistant go away again with their button, their ×, or a right-click on them.</p>
-          </Topic>
-
-          <Topic title="Campaigns">
-            <p>
-              Make a campaign for each game you run, and keep campaigns in folders. Right-click a campaign to rename, move, copy or delete it. Inside a
-              campaign:
-            </p>
-            <List>
-              <li>
-                <Ui>Files</Ui>: your notes, written in a document editor with headings, lists and tables, sorted into folders, with pictures. Search them by
-                name or by what's written in them.
-              </li>
-              <li>
-                <Ui>Prompts</Ui>: instructions for the assistant about this campaign. Tick the ones it should follow.
-              </li>
-              <li>
-                <Ui>Combat</Ui>: your party, NPCs and monsters as statblocks, templates that add the same changes to many of them, groups, and encounters to
-                prepare ahead. Run a fight in the initiative tracker.
-              </li>
-              <li>
-                <Ui>Tables</Ui>: your own roll tables.
-              </li>
-            </List>
-          </Topic>
-
-          <Topic title="The assistant">
-            <p>
-              The assistant needs an OpenAI API key of your own: make one at <Ext href="https://platform.openai.com/api-keys">platform.openai.com/api-keys</Ext>{" "}
-              and paste it in <Ui>Settings → AI &amp; API Keys</Ui>. Until then the assistant stays locked.
-            </p>
-            <List>
-              <li>
-                <Ui>With a campaign picked</Ui>, it reads the notes that fit your question and follows the campaign's ticked prompts.
-              </li>
-              <li>
-                <Ui>Without one</Ui>, it's a general fifth edition helper.
-              </li>
-              <li>Copy an answer, edit it, or save it into your campaign as a note. It can paint pictures too.</li>
-            </List>
-            <p>
-              OpenAI charges your key for what you use. Set a <Ui>daily token limit</Ui> in Settings to stay in control; the assistant pauses until
-              midnight once the day's tokens are used.
-            </p>
-          </Topic>
-
-          <Topic title="Settings">
-            <p>
-              Pick a theme and change its colours, save your OpenAI key and daily limit, change what the assistant is told when no campaign is picked,
-              and manage profiles.
-            </p>
-          </Topic>
-
-          <Topic title="Your data">
-            <p>
-              Everything lives on this computer, in <code className="text-[13px]">{DATA_FOLDER}</code> (paste that into the address bar of File
-              Explorer). To back up, copy that folder somewhere safe. Uninstalling {APP_NAME} leaves it in place.
-            </p>
-            <p>
-              Nothing is sent anywhere, except your questions to the assistant: those go to OpenAI, with your own key. Your OpenAI key is kept in
-              Windows' password vault, never in a file.
-            </p>
-          </Topic>
-        </section>
 
         {/* ─── Send a report ─── */}
         <section id="about-report" className="mb-12 scroll-mt-4">
@@ -287,7 +139,11 @@ export default function About() {
             <div className="space-y-2">
               <h5 className={`text-[11px] font-semibold uppercase tracking-[0.18em] ${INK.faded}`}>No warranty</h5>
               <Fine>
-                {APP_NAME} is provided as it is, without any warranty. Keep a backup of your data folder (see <Ui>Your data</Ui> above).
+                {APP_NAME} is provided as it is, without any warranty. Keep a backup of your data folder (see{" "}
+                <Link to="/Guide#guide-data" className={inLinkCls}>
+                  Your data
+                </Link>
+                ).
               </Fine>
             </div>
           </div>

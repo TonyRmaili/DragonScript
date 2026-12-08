@@ -5,7 +5,7 @@ import { usePopupStore } from "../../../store/PopupStore";
 import FilterSection from "../FilterSection";
 import FilterPopup, { FilterButton } from "../FilterPopup";
 import FeatCardForm from "./FeatCardForm";
-import { ErrorLine, LoadingLine, Toolbar, searchCls } from "../catalogueStyle";
+import { ErrorLine, LoadingLine, Toolbar, searchCls, RandomButton } from "../catalogueStyle";
 import { CatalogueRow, ChipToggles, useEntryMenu } from "../catalogueParts";
 import { addBtn } from "../../../styles/parchmentForm";
 import {
@@ -105,6 +105,7 @@ export default function Feats() {
             search={<input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="search feats…" className={searchCls} />}
             right={
               <>
+                <RandomButton pool={filtered} onPick={(x) => openPopup("feat", x)} what="feat" />
                 <span className="text-xs italic text-ink-faded">
                   {filtered.length} of {feats.length}
                 </span>

@@ -17,7 +17,7 @@ from app.routers.records import list_records, new_id, now, read_record, record_f
 #   POST /dice/saves     many targets save against one effect
 #   POST /dice/attacks   volleys of attacks against an AC
 #
-#   GET    /dice/loadouts        your saved sets of rolls (all campaigns)
+#   GET    /dice/loadouts        your saved loadouts (all campaigns)
 #   POST   /dice/loadouts        {data}
 #   PUT    /dice/loadouts/{id}   {data}
 #   DELETE /dice/loadouts/{id}
@@ -125,10 +125,29 @@ def roll_attacks(payload: AttackRequest, current_user: CurrentUser):
 
 
 # ---------- loadouts ----------
-# A loadout is a named set of rolls you keep using:
-#   { id, name, notes, rolls: [{ id, label, expression, times, mode }] }
-# Kept on your profile (save_files/<user>/dice_loadouts/<id>.json), so
-# every campaign has them.
+# A loadout is one thing you roll again and again, of one of three kinds.
+# Each kind keeps only its own fields (everything else sent is dropped):
+#
+#   attack   { toHit, count, critOn, mode, ac, damage }
+#            count, ac: how many attack rolls and the AC (optional), for
+#            rolling it from the dice tower (the tracker uses its targets)
+#   save     { ability, dc, onSuccess, damageRoll, count, bonus, damage }
+#            count, bonus: how many save and their save bonus, for rolling
+#            it from the dice tower (the tracker uses the creatures picked)
+#   rolls    { rolls: [{ id, label, expression, times, mode, against }] }
+#
+#   damage: [{ id, dice, type }]   type: "fire", … or null
+#
+# plus { id, name, kind, created_at, updated_at }. Kept on your profile
+# (save_files/<user>/dice_loadouts/<id>.json), so every campaign has them.
+# Files from before the kinds (no "kind") aren't listed.
+
+KINDS = ("attack", "save", "rolls")
+ABILITY_KEYS = ("str", "dex", "con", "int", "wis", "cha")
+MODES = ("normal", "advantage", "disadvantage")
+MAX_LINES = 50
+MAX_DAMAGE = 10
+
 
 class LoadoutBody(BaseModel):
     data: dict = Field(default_factory=dict)
@@ -138,25 +157,102 @@ def _loadouts(user):
     return _user_dir(user) / LOADOUTS_DIR
 
 
-def _check(data: dict):
-    """Only rolls the engine can read are kept."""
-    for line in data.get("rolls") or []:
-        expression = str(line.get("expression") or "").strip()
-        if expression:
-            _rolled(parse, expression)
+def _bad(why: str):
+    raise HTTPException(status_code=400, detail=why)
+
+
+def _int(value, low: int, high: int, default, what: str):
+    """A whole number between low and high; empty is `default`."""
+    if value is None or value == "":
+        return default
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        _bad(f"{what} has to be a number")
+    return max(low, min(high, n))
+
+
+def _dice(value, what: str) -> str:
+    """Dice the engine can read ("" is fine: nothing written yet)."""
+    text = str(value or "").strip()[:200]
+    if text:
+        try:
+            parse(text)
+        except DiceError as e:
+            _bad(f"{what}: {e}")
+    return text
+
+
+def _line_id(value) -> str:
+    return str(value or "")[:64] or new_id()
+
+
+def _damage(parts) -> list:
+    out = []
+    for p in (parts if isinstance(parts, list) else [])[:MAX_DAMAGE]:
+        p = p if isinstance(p, dict) else {}
+        dice = _dice(p.get("dice"), "Damage")
+        if not dice:
+            continue  # an empty row is left out
+        kind = str(p.get("type") or "").strip().lower()[:40] or None
+        out.append({"id": _line_id(p.get("id")), "dice": dice, "type": kind})
+    return out
+
+
+def _clean(data: dict) -> dict:
+    """What's kept of a loadout: its kind's fields, checked."""
+    data = data if isinstance(data, dict) else {}
+    kind = data.get("kind")
+    if kind not in KINDS:
+        _bad("A loadout is an attack, a save or rolls")
+    rec = {"kind": kind, "name": str(data.get("name") or "").strip()[:80] or "New loadout"}
+    if kind == "attack":
+        rec.update(
+            toHit=_int(data.get("toHit"), -30, 50, 0, "To hit"),
+            count=_int(data.get("count"), 1, MAX_TIMES, 1, "Attacks"),
+            critOn=_int(data.get("critOn"), 2, 20, 20, "Crit on"),
+            mode=data.get("mode") if data.get("mode") in MODES else "normal",
+            ac=_int(data.get("ac"), 0, 60, None, "AC"),
+            damage=_damage(data.get("damage")),
+        )
+    elif kind == "save":
+        rec.update(
+            ability=data.get("ability") if data.get("ability") in ABILITY_KEYS else "dex",
+            dc=_int(data.get("dc"), 1, 60, 13, "DC"),
+            onSuccess="none" if data.get("onSuccess") == "none" else "half",
+            damageRoll="each" if data.get("damageRoll") == "each" else "once",
+            count=_int(data.get("count"), 1, MAX_TIMES, 1, "Saves"),
+            bonus=_int(data.get("bonus"), -30, 50, 0, "Save bonus"),
+            damage=_damage(data.get("damage")),
+        )
+    else:
+        lines = []
+        for line in (data.get("rolls") if isinstance(data.get("rolls"), list) else [])[:MAX_LINES]:
+            line = line if isinstance(line, dict) else {}
+            expression = _dice(line.get("expression"), str(line.get("label") or "A roll"))
+            if not expression:
+                continue
+            lines.append({
+                "id": _line_id(line.get("id")),
+                "label": str(line.get("label") or "").strip()[:80],
+                "expression": expression,
+                "times": _int(line.get("times"), 1, MAX_TIMES, 1, "Times"),
+                "mode": line.get("mode") if line.get("mode") in MODES else "normal",
+                "against": _int(line.get("against"), -100, 1000, None, "Vs"),
+            })
+        rec["rolls"] = lines
+    return rec
 
 
 @router.get("/loadouts")
 def list_loadouts(current_user: CurrentUser):
-    return list_records(_loadouts(current_user))
+    return [r for r in list_records(_loadouts(current_user)) if r.get("kind") in KINDS]
 
 
 @router.post("/loadouts")
 def create_loadout(payload: LoadoutBody, current_user: CurrentUser):
-    _check(payload.data)
     when = now()
-    data = {"rolls": [], **payload.data, "id": new_id(), "created_at": when, "updated_at": when}
-    data["name"] = (data.get("name") or "").strip() or "New loadout"
+    data = {**_clean(payload.data), "id": new_id(), "created_at": when, "updated_at": when}
     _write_json(record_file(_loadouts(current_user), data["id"]), data)
     return data
 
@@ -165,9 +261,7 @@ def create_loadout(payload: LoadoutBody, current_user: CurrentUser):
 def save_loadout(loadout_id: str, payload: LoadoutBody, current_user: CurrentUser):
     path = record_file(_loadouts(current_user), loadout_id)
     old = read_record(path, "That loadout")
-    _check(payload.data)
-    data = {**payload.data, "id": old["id"], "created_at": old.get("created_at"), "updated_at": now()}
-    data["name"] = (data.get("name") or "").strip() or "New loadout"
+    data = {**_clean(payload.data), "id": old["id"], "created_at": old.get("created_at"), "updated_at": now()}
     _write_json(path, data)
     return data
 

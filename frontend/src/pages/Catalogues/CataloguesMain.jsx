@@ -17,18 +17,26 @@ import { ParchmentSheet } from "../../styles/parchment";
    catalogue is a parchment tab, like the sheet's Define tabs), and the
    open catalogue written on a parchment sheet below it. */
 
-const TOOLS = [
-  { id: "races", label: "Races" },
-  { id: "items", label: "Items" },
-  { id: "classes", label: "Classes" },
-  { id: "feats", label: "Feats" },
-  { id: "backgrounds", label: "Backgrounds" },
-  { id: "spells", label: "Spells" },
-  { id: "monsters", label: "Monsters" },
-  { id: "optionalFeatures", label: "Optional Features" },
-  { id: "rules", label: "Rules" },
-  { id: "lore", label: "Lore" },
-  { id: "toolkit", label: "Toolkit" },
+/* The tabs in three groups, with a divider between groups: what a
+   character is made of | what fills the world | reference reading. */
+const TOOL_GROUPS = [
+  [
+    { id: "races", label: "Races" },
+    { id: "backgrounds", label: "Backgrounds" },
+    { id: "classes", label: "Classes" },
+    { id: "feats", label: "Feats" },
+    { id: "optionalFeatures", label: "Optional Features" },
+  ],
+  [
+    { id: "spells", label: "Spells" },
+    { id: "items", label: "Items" },
+    { id: "monsters", label: "Monsters" },
+  ],
+  [
+    { id: "rules", label: "Rules" },
+    { id: "lore", label: "Lore" },
+    { id: "toolkit", label: "Toolkit" },
+  ],
 ];
 
 function CataloguesMain() {
@@ -41,23 +49,28 @@ function CataloguesMain() {
 
       {/* Tab strip */}
       <div className="wc-desk mb-4 flex flex-wrap justify-center gap-1 rounded-xl border border-stitch/25 p-1.5" role="tablist" aria-label="Catalogues">
-        {TOOLS.map((tool) => {
-          const isActive = activeTool === tool.id;
-          return (
-            <button
-              key={tool.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setActiveTool(tool.id)}
-              className={`h-8 rounded-md px-3 text-[15px] transition ${
-                isActive ? "bg-page font-semibold text-ink shadow" : "text-desk-ink-faded hover:bg-desk-deep/50 hover:text-desk-accent"
-              }`}
-            >
-              {tool.label}
-            </button>
-          );
-        })}
+        {TOOL_GROUPS.map((group, i) => (
+          <React.Fragment key={i}>
+            {i > 0 && <span aria-hidden="true" className="mx-1.5 my-1 w-px self-stretch bg-stitch/40" />}
+            {group.map((tool) => {
+              const isActive = activeTool === tool.id;
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTool(tool.id)}
+                  className={`h-8 rounded-md px-3 text-[15px] transition ${
+                    isActive ? "bg-page font-semibold text-ink shadow" : "text-desk-ink-faded hover:bg-desk-deep/50 hover:text-desk-accent"
+                  }`}
+                >
+                  {tool.label}
+                </button>
+              );
+            })}
+          </React.Fragment>
+        ))}
       </div>
 
       {/* The open catalogue */}

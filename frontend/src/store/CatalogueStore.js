@@ -50,9 +50,10 @@ async function request(path, { method = "GET", body } = {}) {
 
 // The user's own entries, marked as theirs.
 const mine = (list) => (Array.isArray(list) ? list : []).map((e) => ({ ...e, _mine: true }));
-// What goes to the server: no marks and nothing of the old public/private.
+// What goes to the server: no marks (_mine here, _from_srd from the
+// backend's shipped entries) and nothing of the old public/private.
 const outgoing = (record) => {
-  const { _mine, visibility, created_by, ...rest } = record || {};
+  const { _mine, _from_srd, visibility, created_by, ...rest } = record || {};
   return rest;
 };
 

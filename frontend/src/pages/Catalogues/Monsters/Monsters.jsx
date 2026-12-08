@@ -5,7 +5,7 @@ import { usePopupStore } from "../../../store/PopupStore";
 import FilterSection from "../FilterSection";
 import FilterPopup, { FilterButton } from "../FilterPopup";
 import MonsterCardForm from "./MonsterCardForm";
-import { ErrorLine, LoadingLine, SortControl, Toolbar, fieldCls, searchCls } from "../catalogueStyle";
+import { ErrorLine, LoadingLine, SortControl, Toolbar, fieldCls, searchCls, RandomButton } from "../catalogueStyle";
 import { CatalogueRow, ChipToggles, FoldChips, useEntryMenu } from "../catalogueParts";
 import { addBtn } from "../../../styles/parchmentForm";
 import {
@@ -136,6 +136,7 @@ export default function Monsters() {
             sort={<SortControl label="sort by CR" value={sortDir} onChange={setSortDir} />}
             right={
               <>
+                <RandomButton pool={filtered} onPick={(x) => openPopup("monster", x)} what="monster" />
                 <span className="text-xs italic text-ink-faded">
                   {filtered.length} of {monsters.length}
                 </span>

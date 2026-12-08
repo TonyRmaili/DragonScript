@@ -1,14 +1,15 @@
 {
   "name": "dragonscript",
   "productName": "DragonScript",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
-  "description": "DragonScript, the desktop app: the window around the frontend and the backend",
+  "description": "A desktop toolkit for fifth edition players and game masters",
   "main": "main.js",
   "scripts": {
     "dev": "electron .",
     "dev:all": "concurrently -k -n api,web,app -c blue,green,magenta \"cd ../backend && py -m uvicorn app.main:app --reload\" \"cd ../frontend && npm run dev\" \"electron .\"",
-    "dist": "node scripts/dist.js"
+    "dist": "node scripts/dist.js",
+    "dist:store": "node scripts/dist.js store"
   },
   "devDependencies": {
     "concurrently": "^10.0.7",
@@ -42,6 +43,19 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true
+    },
+    "copyright": "Copyright © 2026 TonyRmaili",
+    "appx": {
+      "identityName": "DragonScripter.DragonScript",
+      "publisher": "CN=3932D46C-D036-44BB-82B3-B12466D94FBA",
+      "publisherDisplayName": "DragonScripter",
+      "applicationId": "DragonScript",
+      "displayName": "DragonScript",
+      "backgroundColor": "transparent",
+      "languages": [
+        "en-US"
+      ],
+      "showNameOnTiles": false
     }
   }
 }

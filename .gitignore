@@ -14,6 +14,12 @@ __pycache__/
 # ── your data (each profile's characters, campaigns, chats…) ──
 save_files/
 
+# ── the catalogue: only the SRD files go in the repo. Full data files
+#    you keep next to them (spells/, feats.json…) stay on your computer ──
+backend/app/catalogue_data/*
+!backend/app/catalogue_data/*_srd/
+!backend/app/catalogue_data/*_srd.json
+
 # ── what the builds make (made fresh from the code each time) ──
 frontend/dist/
 backend/build/
@@ -29,6 +35,7 @@ Thumbs.db
 
 # ── your own scratch files ──
 TODO.txt
+TODO.md
 ignore_this.txt
 versions
 clone

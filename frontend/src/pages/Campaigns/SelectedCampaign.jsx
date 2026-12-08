@@ -7,6 +7,7 @@ import { openCampaignFile } from "./notes/fileCards";
 import { searchFiles } from "./notes/notesApi";
 import CampaignContextMenu from "./CampaignContextMenu";
 import MoveToModal from "./MoveToModal";
+import NameModal from "./NameModal";
 import { useAssistantStore } from "../../store/AssistantStore";
 import CampaignNpcs from "./npcs/CampaignNpcs";
 import Tables from "./tables/Tables";
@@ -106,13 +107,16 @@ function SelectedCampaign({ campaignName }) {
     ]).then(() => setHasLoadedOnce(true));
   }, [campaignName, fetchCampaignData, fetchPromptsData]);
 
+  // Naming something new: the name window's title, and what to do with the name.
+  const [naming, setNaming] = useState(null); // { title, then(name) } | null
+  const askName = (title, then) => setNaming({ title, then });
+
   // A new note opens straight away, ready to write in.
-  const addNote = async (folder) => {
-    const fileName = prompt("Name of the new note");
-    if (!fileName) return;
-    const made = await createFile(fileName, campaignName, folder);
-    if (made?.path) openCampaignFile({ kind: made.kind, name: made.name, path: made.path }, campaignName);
-  };
+  const addNote = (folder) =>
+    askName("New note", async (fileName) => {
+      const made = await createFile(fileName, campaignName, folder);
+      if (made?.path) openCampaignFile({ kind: made.kind, name: made.name, path: made.path }, campaignName);
+    });
 
   const handleAddFileRoot = () => addNote("");
 
@@ -132,18 +136,18 @@ function SelectedCampaign({ campaignName }) {
     }
   };
 
-  const handleAddFolderRoot = () => {
-    const folderName = prompt("Name of the new folder");
-    if (!folderName) return;
-    createFolder(folderName, campaignName, "");
-  };
+  // folder: where ("" = the top of the Files); within: that folder's name, for the title.
+  const addFolder = (folder, within) =>
+    askName(within ? `New folder in "${within}"` : "New folder", (folderName) => createFolder(folderName, campaignName, folder));
 
+  const handleAddFolderRoot = () => addFolder("");
 
-  const addPrompt = async (folder) => {
-    const fileName = prompt("Name of the new prompt");
-    if (!fileName || !folder) return;
-    const made = await createFile(fileName, campaignName, folder);
-    if (made?.path) openCampaignFile({ kind: made.kind, name: made.name, path: made.path }, campaignName);
+  const addPrompt = (folder) => {
+    if (!folder) return;
+    askName("New prompt", async (fileName) => {
+      const made = await createFile(fileName, campaignName, folder);
+      if (made?.path) openCampaignFile({ kind: made.kind, name: made.name, path: made.path }, campaignName);
+    });
   };
 
   const handleAddPromptRoot = () => addPrompt(promptsRoot);
@@ -296,6 +300,7 @@ function SelectedCampaign({ campaignName }) {
                     onOpenFile={handleOpenFile}
                     onAddNote={addNote}
                     onAddPicture={pickPictures}
+                    onAddFolder={addFolder}
                     onContextMenu={handleContextMenu("files")}
                     renamingPath={renamingPath}
                     onRenameCommit={handleRenameCommit}
@@ -331,6 +336,7 @@ function SelectedCampaign({ campaignName }) {
                       campaignName={campaignName}
                       onOpenFile={handleOpenFile}
                       onAddNote={addPrompt}
+                      onAddFolder={addFolder}
                       activePaths={activePrompts}
                       onToggleActive={toggleActivePrompt}
                       onContextMenu={handleContextMenu("prompts")}
@@ -372,6 +378,18 @@ function SelectedCampaign({ campaignName }) {
           rootPath={getTreeRoot(moveTarget.treeKind)}
           onConfirm={handleMoveConfirm}
           onClose={() => setMoveTarget(null)}
+        />
+      )}
+
+      {naming && (
+        <NameModal
+          title={naming.title}
+          onClose={() => setNaming(null)}
+          onConfirm={(name) => {
+            const { then } = naming;
+            setNaming(null);
+            then(name);
+          }}
         />
       )}
     </div>

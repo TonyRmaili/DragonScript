@@ -5,7 +5,7 @@ import { usePopupStore } from "../../../store/PopupStore";
 import FilterSection from "../FilterSection";
 import FilterPopup, { FilterButton } from "../FilterPopup";
 import SpellCardForm from "./SpellCardForm";
-import { ErrorLine, LoadingLine, SortControl, Toolbar, searchCls } from "../catalogueStyle";
+import { ErrorLine, LoadingLine, SortControl, Toolbar, searchCls, RandomButton } from "../catalogueStyle";
 import { CatalogueRow, ChipToggles, FoldChips, useEntryMenu } from "../catalogueParts";
 import { addBtn } from "../../../styles/parchmentForm";
 import {
@@ -115,6 +115,7 @@ export default function Spells() {
             sort={<SortControl label="sort by level" value={sortDir} onChange={setSortDir} />}
             right={
               <>
+                <RandomButton pool={filtered} onPick={(x) => openPopup("spell", x)} what="spell" />
                 <span className="text-xs italic text-ink-faded">
                   {filtered.length} of {spells.length}
                 </span>

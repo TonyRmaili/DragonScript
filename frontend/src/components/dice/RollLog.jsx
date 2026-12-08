@@ -7,7 +7,6 @@ import { DICE_LIMIT_SHOWN, RESULT_WORD, d20Words, damageWords, diceCount, facesO
    round of attacks. Big entries fold their details away. */
 
 const asList = (v) => (Array.isArray(v) ? v : []);
-const time = (at) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const smallCaps = `text-[10px] font-semibold uppercase tracking-[0.18em] ${INK.faded}`;
 
 /* ─── one die, kept or dropped ───────────────────────────────────── */
@@ -130,6 +129,8 @@ function SavesEntry({ entry }) {
   const [open, setOpen] = useState(false);
   const r = entry.result;
   const shared = r.damage;
+  // what everyone takes, added up (a roll each, or many saving)
+  const all = asList(r.targets).reduce((n, t) => n + ((t.passed ? t.if_passed : t.if_failed)?.total || 0), 0);
   return (
     <div className="py-1">
       <p className="flex flex-wrap items-baseline gap-x-3">
@@ -137,6 +138,7 @@ function SavesEntry({ entry }) {
         <span className={`text-sm italic ${INK.faded}`}>
           DC {r.dc} · <span className={INK.rubric}>{r.failed} failed</span>, {r.passed} passed
           {shared ? ` · ${damageWords(shared.by_type) || "no damage"}${shared.parts.some((p) => p.given) ? " (rolled at the table)" : ""}` : ""}
+          {asList(r.targets).length > 1 ? ` · ${all} damage in all` : ""}
         </span>
         <InkButton onClick={() => setOpen((o) => !o)}>{open ? "hide" : "each"}</InkButton>
       </p>
@@ -223,7 +225,6 @@ export default function RollLog({ log, onAgain }) {
         <div key={entry.id} className="border-b border-rule/20 py-2 last:border-b-0">
           <p className={`flex items-baseline gap-2 ${smallCaps}`}>
             <span>{entry.source}</span>
-            <span className={`font-normal normal-case tracking-normal ${INK.faint}`}>{time(entry.at)}</span>
             {entry.kind === "roll" && onAgain && (
               <span className="ml-auto font-normal normal-case tracking-normal">
                 <InkButton onClick={() => onAgain(entry)}>again</InkButton>

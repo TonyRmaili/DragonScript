@@ -17,8 +17,9 @@ import { fillFrom, loadoutFrom, loadoutWords } from "./loadoutFill";
      kind "attack"  Attack them…      (a volley of arrows at each)
 
    1. The form: what it is, the DC or to-hit, the damage — typed in, or
-      filled from one of your dice loadouts ("from a loadout"; whatever
-      the loadout lacks is named, and you type just that). A form you
+      filled from one of your dice loadouts of the same kind ("from a
+      loadout": attack loadouts for attacks, save loadouts for saves;
+      whatever it lacks is named, and you type just that). A form you
       filled in can be kept as a loadout for next time. Then the roll
       button — above the list of creatures, so a long list needs no
       scrolling. Below it, anyone's advantage, or a number your players
@@ -92,13 +93,14 @@ function ModePick({ value, onChange, label }) {
 
 /* ─── loadouts ───────────────────────────────────────────────────── */
 
-// "from a loadout ▾" — picks one; the form fills in what it can.
-function LoadoutPick({ onPick }) {
-  const loadouts = useDiceStore((s) => s.loadouts);
+// "from a loadout ▾" — the loadouts of this kind ("attack" / "save"); the form fills in from the one picked.
+function LoadoutPick({ kind, onPick }) {
+  const all = useDiceStore((s) => s.loadouts);
   useEffect(() => {
-    if (!loadouts) useDiceStore.getState().fetchLoadouts();
-  }, [loadouts]);
-  if (!loadouts?.length) return null;
+    if (!all) useDiceStore.getState().fetchLoadouts();
+  }, [all]);
+  const loadouts = (all || []).filter((l) => l.kind === kind);
+  if (!loadouts.length) return null;
   return (
     <InkSelect
       value=""
@@ -112,7 +114,7 @@ function LoadoutPick({ onPick }) {
       <option value="">from a loadout…</option>
       {loadouts.map((l) => (
         <option key={l.id} value={l.id}>
-          {[l.name, ...loadoutWords(l)].join(" — ")}
+          {[l.name, loadoutWords(l)].filter(Boolean).join(" — ")}
         </option>
       ))}
     </InkSelect>
@@ -248,7 +250,7 @@ export default function GroupRoll({ kind, targets, source, onApply, onClose, bar
   };
 
   const fill = (loadout) => {
-    const { form, missing } = fillFrom(loadout, kind);
+    const { form, missing } = fillFrom(loadout);
     const fallbackType = rows[0]?.type || (isSave ? "fire" : "piercing");
     if (form.label != null) setLabel(form.label);
     if (form.rows) setRows(form.rows.map((r) => ({ ...r, type: r.type || fallbackType })));
@@ -284,7 +286,7 @@ export default function GroupRoll({ kind, targets, source, onApply, onClose, bar
         <span className={`text-sm italic ${INK.faded}`}>
           {targets.length} {targets.length === 1 ? "creature" : "creatures"}
         </span>
-        {!result && <LoadoutPick onPick={fill} />}
+        {!result && <LoadoutPick kind={kind} onPick={fill} />}
         {onClose && (
           <span className="ml-auto">
             <InkButton onClick={onClose}>{result ? "close" : "cancel"}</InkButton>

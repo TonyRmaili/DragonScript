@@ -10,6 +10,7 @@ import Settings from "./pages/Settings";
 import MainCampaigns from "./pages/Campaigns/MainCampaigns";
 import CataloguesMain from "./pages/Catalogues/CataloguesMain"
 import About from "./pages/About";
+import Guide from "./pages/Guide";
 import Support from "./pages/Support";
 
 
@@ -25,6 +26,7 @@ function App() {
           <Route path="/MainCampaigns" element={<MainCampaigns />}></Route>
           <Route path="/CataloguesMain" element={<CataloguesMain />}></Route>
           <Route path="/About" element={<About />}></Route>
+          <Route path="/Guide" element={<Guide />}></Route>
           <Route path="/Support" element={<Support />}></Route>
         </Route>
       </Routes>

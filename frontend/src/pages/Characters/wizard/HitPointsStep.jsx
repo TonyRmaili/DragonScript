@@ -12,7 +12,7 @@ import { Note } from "./wizardInk";
                (rolls["class:<id>@<level>"]), + Con
      manual    the number typed in
 
-   A level never gives less than 1 HP. With "fill in the rest at random"
+   A level never gives less than 1 HP. With "Autofill the rest"
    on, levels the randomizer adds are rolled for you in roll mode.
    ═══════════════════════════════════════════════════════════════════ */
 

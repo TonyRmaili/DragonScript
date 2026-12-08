@@ -10,6 +10,7 @@ import { addBtn, chipBtn, ghostBtn, inputBase } from "../../styles/parchmentForm
      searchCls          the search blank (dotted line, no box)
      <SortControl>      "sort by level  ↑ ↓"
      <Toolbar>          filters · search · sort, in one row
+     <RandomButton>     "random": opens the card of one entry from the list shown
      rowCls             a list row: no box, a dotted line under it, a faint
                         wash on hover
      <RowTag>           small capitals next to a name (level, source, …)
@@ -68,6 +69,46 @@ export function Toolbar({ filters, search, sort, right }) {
         {right}
       </div>
     </div>
+  );
+}
+
+// A six-sided die, drawn in the ink around it.
+const DieIcon = ({ className = "" }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
+    <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" />
+    <circle cx="8.5" cy="8.5" r="1.4" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+    <circle cx="15.5" cy="15.5" r="1.4" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+/* "random" in a catalogue's toolbar: opens the card of one entry drawn
+   from `pool`, the list as it's shown right now (filters and search
+   included), with `onPick` (the same as clicking that row). Never the
+   same entry twice in a row while the pool has another. */
+export function RandomButton({ pool, onPick, what = "entry" }) {
+  const last = useRef(null);
+  const count = pool?.length || 0;
+
+  const draw = () => {
+    if (!count) return;
+    const choices = count > 1 ? pool.filter((e) => e !== last.current) : pool;
+    const pick = choices[Math.floor(Math.random() * choices.length)];
+    last.current = pick;
+    onPick(pick);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={draw}
+      disabled={!count}
+      title={count ? `Open a random ${what} from the ${count} shown` : `No ${what} matches the filters`}
+      className={`${ghostBtn} inline-flex items-center gap-1 !text-sm disabled:cursor-not-allowed`}
+    >
+      <DieIcon className="h-3.5 w-3.5" />
+      random
+    </button>
   );
 }
 

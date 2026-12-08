@@ -5,7 +5,7 @@ import { usePopupStore } from "../../../store/PopupStore";
 import FilterSection from "../FilterSection";
 import FilterPopup, { FilterButton } from "../FilterPopup";
 import BackgroundCardForm from "./BackgroundCardForm";
-import { ErrorLine, LoadingLine, Toolbar, searchCls } from "../catalogueStyle";
+import { ErrorLine, LoadingLine, Toolbar, searchCls, RandomButton } from "../catalogueStyle";
 import { CatalogueRow, ChipToggles, useEntryMenu } from "../catalogueParts";
 import { addBtn } from "../../../styles/parchmentForm";
 import {
@@ -95,6 +95,7 @@ export default function Backgrounds() {
             search={<input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="search backgrounds…" className={searchCls} />}
             right={
               <>
+                <RandomButton pool={filtered} onPick={(x) => openPopup("background", x)} what="background" />
                 <span className="text-xs italic text-ink-faded">
                   {filtered.length} of {backgrounds.length}
                 </span>

@@ -5,7 +5,7 @@ import { usePopupStore } from "../../../store/PopupStore";
 import FilterSection from "../FilterSection";
 import FilterPopup, { FilterButton } from "../FilterPopup";
 import ItemCardForm from "./ItemCardForm";
-import { ErrorLine, LoadingLine, Toolbar, chip, searchCls } from "../catalogueStyle";
+import { ErrorLine, LoadingLine, Toolbar, chip, searchCls, RandomButton } from "../catalogueStyle";
 import { CatalogueRow, ChipToggles, useEntryMenu } from "../catalogueParts";
 import { addBtn } from "../../../styles/parchmentForm";
 import {
@@ -117,6 +117,7 @@ export default function Items() {
             search={<input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="search items…" className={searchCls} />}
             right={
               <>
+                <RandomButton pool={filtered} onPick={(x) => openPopup("item", x)} what="item" />
                 <span className="text-xs italic text-ink-faded">
                   {filtered.length} of {items.length}
                 </span>

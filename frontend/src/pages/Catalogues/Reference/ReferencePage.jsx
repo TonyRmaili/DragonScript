@@ -4,7 +4,7 @@ import { useCatalogueStore } from "../../../store/CatalogueStore";
 import { usePopupStore } from "../../../store/PopupStore";
 import FilterSection from "../FilterSection";
 import FilterPopup, { FilterButton } from "../FilterPopup";
-import { ErrorLine, LoadingLine, Toolbar, searchCls } from "../catalogueStyle";
+import { ErrorLine, LoadingLine, Toolbar, searchCls, RandomButton } from "../catalogueStyle";
 import { CatalogueRow, ChipToggles, useEntryMenu } from "../catalogueParts";
 import { addBtn } from "../../../styles/parchmentForm";
 import { EDITIONS, formatEdition, formatSource, shownSource, collectUnique, toggleIn, matchesQuery, passesAny, byName, titleCase } from "../catalogueHelpers";
@@ -119,6 +119,7 @@ export default function ReferencePage({ catalogue }) {
             search={<input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={meta.search} className={searchCls} />}
             right={
               <>
+                <RandomButton pool={filtered} onPick={(x) => openPopup("reference", x)} what="entry" />
                 <span className="text-xs italic text-ink-faded">
                   {filtered.length} of {list.length}
                 </span>

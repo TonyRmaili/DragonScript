@@ -5,7 +5,7 @@ import { usePopupStore } from "../../../store/PopupStore";
 import FilterSection from "../FilterSection";
 import FilterPopup, { FilterButton } from "../FilterPopup";
 import RaceCardForm from "./RaceCardForm";
-import { ErrorLine, LoadingLine, Toolbar, searchCls } from "../catalogueStyle";
+import { ErrorLine, LoadingLine, Toolbar, searchCls, RandomButton } from "../catalogueStyle";
 import { CatalogueRow, ChipToggles, useEntryMenu } from "../catalogueParts";
 import { addBtn } from "../../../styles/parchmentForm";
 import {
@@ -112,6 +112,7 @@ export default function Races() {
             search={<input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="search races…" className={searchCls} />}
             right={
               <>
+                <RandomButton pool={filtered} onPick={(x) => openPopup("race", x)} what="race" />
                 <span className="text-xs italic text-ink-faded">
                   {filtered.length} of {races.length}
                 </span>

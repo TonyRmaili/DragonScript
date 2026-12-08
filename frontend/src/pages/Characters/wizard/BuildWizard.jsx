@@ -33,7 +33,7 @@ import useViewOption from "./useViewOption";
    background, class level ("class:wizard-xphb@3") and feat a layer grants
    ("feat:magic-initiate-xphb", via the layer that grants it).
 
-   With "fill in the rest at random" on, the preview shows the roll (drawn
+   With "Autofill the rest" on, the preview shows the roll (drawn
    lighter) and Create sends the same seed, so what you see is what you
    get; "reroll" draws again. Anything the player picks is kept.
    ═══════════════════════════════════════════════════════════════════ */
@@ -358,9 +358,9 @@ export default function BuildWizard({ onCreated }) {
             ))}
           </span>
 
-          <span className="flex items-center gap-1" title="Anything you leave open is decided at random. You see the roll before you create.">
-            <Mark on={random} onClick={() => setRandom(!random)} label="Fill in the rest at random" />
-            <span>Fill in the rest at random</span>
+          <span className="flex items-center gap-1" title="Everything you leave open is filled in for you, picked at random from what the rules offer. You see the result before you create.">
+            <Mark on={random} onClick={() => setRandom(!random)} label="Autofill the rest" />
+            <span>Autofill the rest</span>
           </span>
 
           {random && (

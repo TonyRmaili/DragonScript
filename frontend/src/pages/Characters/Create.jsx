@@ -185,7 +185,7 @@ export default function CreateCharacters() {
                 Builder Wizard
               </span>
               <span className={`mt-0.5 block text-sm italic leading-relaxed ${INK.faded}`}>
-                Step-by-step creation from the class, race and background catalogues. For an empty sheet, turn off random and create right away.
+                Step-by-step creation from the class, race and background catalogues. For an empty sheet, create right away with Autofill off.
               </span>
             </span>
           </button>

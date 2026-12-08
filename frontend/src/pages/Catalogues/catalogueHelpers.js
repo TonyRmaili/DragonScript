@@ -34,14 +34,17 @@ export const SRD_52 = "SRD 5.2";
 
 /* What an entry's source is SHOWN as (lists, cards, source filters).
    The data keeps the book code it was cleaned from (`source`: PHB, XPHB…),
-   because ids and lookups use it; SRD content carries an `srd` mark
-   ({ "5.1": name } or { "5.2": name }) and shows as SRD 5.1 / SRD 5.2.
-   The user's own entries show the source they gave; anything else (data
-   without an SRD mark) shows its own code. */
+   because ids and lookups use it.
+   - The user's own entries show the source they gave.
+   - Entries from the SRD-only files (the backend marks them `_from_srd`)
+     show as SRD 5.1 / SRD 5.2, from their `srd` mark
+     ({ "5.1": name } or { "5.2": name }).
+   - Entries from full data files show their book code, even when they
+     are also in the SRD. */
 export const shownSource = (entry) => {
   if (!entry) return "";
   if (entry._mine) return entry.source || DEFAULT_SOURCE;
-  const srd = entry.srd;
+  const srd = entry._from_srd ? entry.srd : null;
   if (srd && typeof srd === "object") {
     const has51 = "5.1" in srd, has52 = "5.2" in srd;
     if (has51 && has52) return entry.edition === "classic" ? SRD_51 : SRD_52;

@@ -1,7 +1,8 @@
 """The catalogues: the shipped entries plus the user's own library.
 
     shipped   paths.CATALOGUE: what comes with the app (the SRD content).
-              Read only; an update replaces it.
+              Read only; an update replaces it. See _final_files for the
+              SRD-only files next to full ones.
     library   paths.LIBRARY/<category>.json: every entry users make here,
               shared by all profiles on this computer. It lives with the
               user's data, so an update never touches it.
@@ -63,10 +64,27 @@ MAX_SOURCE = 80
 
 def load_final(category: str) -> list:
     """The shipped entries of a category (see _final_files). A category
-    that isn't shipped is empty."""
+    that isn't shipped is empty.
+
+    Entries from the SRD-only files get `_from_srd: true`, so the page
+    shows them as "SRD 5.1" / "SRD 5.2" instead of their book. When a
+    full file has an entry with the same id, the full one is kept and the
+    SRD copy is left out: they are the same entry, and two entries with
+    one id would mix each other up wherever the app looks entries up by
+    id (builder, sheets, lists)."""
     out = []
-    for f in _final_files(category):
-        out += json.loads(f.read_text(encoding="utf-8"))
+    full_ids = set()
+    for f, srd_only in _final_files(category):  # full files come first
+        for entry in json.loads(f.read_text(encoding="utf-8")):
+            entry_id = entry.get("id")
+            if not srd_only:
+                if entry_id:
+                    full_ids.add(entry_id)
+            elif entry_id and entry_id in full_ids:
+                continue
+            else:
+                entry["_from_srd"] = True
+            out.append(entry)
     return out
 
 
@@ -80,22 +98,29 @@ _FINAL_BYTES: dict = {}  # category -> (files' (name, mtime, size), JSON bytes)
 
 
 def _final_files(category: str) -> list:
-    """catalogue_data/<category>.json, or a <category>/ folder with one file
-    per book for the big ones. Either may be named with "_srd" on the end
-    (spells_srd/phb.json, feats_srd.json), as the SRD files are."""
-    for name in (category, f"{category}_srd"):
+    """[(file, srd_only)] for a category: the full data first, then the
+    SRD-only data. Each is catalogue_data/<name>.json, or a <name>/ folder
+    with one file per book for the big ones:
+
+        spells/phb.json        full        (srd_only False)
+        spells_srd/phb.json    SRD only    (srd_only True)
+
+    The app ships only the _srd ones. Either, both or neither may be
+    there; see load_final for what happens when both are."""
+    files = []
+    for name, srd_only in ((category, False), (f"{category}_srd", True)):
         folder = FINAL_PATH / name
-        if folder.is_dir():
-            return sorted(folder.glob("*.json"))
         single = FINAL_PATH / f"{name}.json"
-        if single.is_file():
-            return [single]
-    return []
+        if folder.is_dir():
+            files += [(f, srd_only) for f in sorted(folder.glob("*.json"))]
+        elif single.is_file():
+            files.append((single, srd_only))
+    return files
 
 
 def final_bytes(category: str) -> bytes:
     """The shipped <category> as compact JSON bytes, cached until a file changes."""
-    stamp = tuple((f.name, f.stat().st_mtime_ns, f.stat().st_size) for f in _final_files(category))
+    stamp = tuple((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f, _ in _final_files(category))
     hit = _FINAL_BYTES.get(category)
     if hit and hit[0] == stamp:
         return hit[1]
@@ -149,6 +174,7 @@ def _prepare(category: str, payload: dict, entry_id: str) -> dict:
     payload.pop("visibility", None)  # no longer a thing: the library is one place
     payload.pop("created_by", None)
     payload.pop("_mine", None)  # the page's own mark for "yours"
+    payload.pop("_from_srd", None)  # load_final's mark, for shipped entries only
     payload["id"] = entry_id
     payload["source"] = clean_source(payload.get("source"))
     if category == "classes":

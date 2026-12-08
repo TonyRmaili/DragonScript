@@ -5,7 +5,7 @@ import { usePopupStore } from "../../../store/PopupStore";
 import FilterSection from "../FilterSection";
 import FilterPopup, { FilterButton } from "../FilterPopup";
 import OptionalFeatureCardForm from "./OptionalFeatureCardForm";
-import { ErrorLine, LoadingLine, Toolbar, searchCls } from "../catalogueStyle";
+import { ErrorLine, LoadingLine, Toolbar, searchCls, RandomButton } from "../catalogueStyle";
 import { CatalogueRow, ChipToggles, useEntryMenu } from "../catalogueParts";
 import { addBtn } from "../../../styles/parchmentForm";
 import {
@@ -111,6 +111,7 @@ export default function OptionalFeatures() {
             search={<input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="search optional features…" className={searchCls} />}
             right={
               <>
+                <RandomButton pool={filtered} onPick={(x) => openPopup("optionalFeature", x)} what="optional feature" />
                 <span className="text-xs italic text-ink-faded">
                   {filtered.length} of {features.length}
                 </span>

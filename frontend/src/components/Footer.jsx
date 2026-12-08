@@ -140,7 +140,10 @@ function Footer() {
                 <div className="h-8 w-px bg-stitch/30" />
                 <button
                   type="button"
-                  onClick={() => closeAll(minimized)}
+                  onClick={() => {
+                    const n = minimized.length;
+                    if (window.confirm(`Close all ${n} minimized card${n === 1 ? "" : "s"}? This can't be undone.`)) closeAll(minimized);
+                  }}
                   title="Close every minimized card"
                   className="flex flex-col items-center gap-0.5 rounded-lg px-2.5 py-1.5 transition-colors hover:bg-bad/60 hover:text-desk-ink"
                 >

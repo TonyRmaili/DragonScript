@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import useCampaignStore from "../../store/CampaignStore";
 import {
   PlusIcon,
   DownArrowIcon,
@@ -45,6 +44,7 @@ function CampaignNode({
   onOpenFile,
   onAddNote,
   onAddPicture,
+  onAddFolder,
   activePaths,
   onToggleActive,
   onContextMenu,
@@ -58,8 +58,6 @@ function CampaignNode({
   const isFolder = node.type === "folder";
   const showCheckbox = typeof onToggleActive === "function";
   const isRenaming = renamingPath === node.path;
-
-  const createFolder = useCampaignStore((s) => s.createFolder);
 
   const filePaths = useMemo(() => {
     const collect = (n) => {
@@ -104,10 +102,8 @@ function CampaignNode({
 
   const handleAddFolder = (e) => {
     e.stopPropagation();
-    const folderName = prompt(`Name of the new folder in "${node.name}"`);
-    if (!folderName) return;
-    createFolder(folderName, campaignName, node.path);
     setCollapsed(false);
+    onAddFolder?.(node.path, node.name);
   };
 
   const handleContextMenu = (e) => {
@@ -274,6 +270,7 @@ function CampaignNode({
               onOpenFile={onOpenFile}
               onAddNote={onAddNote}
               onAddPicture={onAddPicture}
+              onAddFolder={onAddFolder}
               activePaths={activePaths}
               onToggleActive={onToggleActive}
               onContextMenu={onContextMenu}

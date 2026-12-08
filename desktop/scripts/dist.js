@@ -1,4 +1,7 @@
-/* npm run dist — builds the installer, in four steps:
+/* npm run dist        builds the installer for downloads (NSIS .exe)
+   npm run dist:store  builds the Microsoft Store package (.appx)
+
+   Both in four steps:
 
      1. backend/.venv-build   a Python just for building (made the first
                               time), with requirements-build.txt in it
@@ -6,7 +9,9 @@
                               into backend/dist/backend/
      3. the pages             Vite builds the frontend into frontend/dist/
      4. the installer         electron-builder puts it all together in
-                              desktop/dist/ (DragonScript Setup x.y.z.exe)
+                              desktop/dist/: DragonScript Setup x.y.z.exe,
+                              or for the Store DragonScript x.y.z.appx
+                              (unsigned: the Store signs it on upload)
 
    Each step prints what it does; the first error stops everything. */
 
@@ -19,6 +24,8 @@ const BACKEND = path.join(ROOT, "backend");
 const FRONTEND = path.join(ROOT, "frontend");
 const DESKTOP = path.join(ROOT, "desktop");
 const WINDOWS = process.platform === "win32";
+// "store": the Microsoft Store package; anything else: the normal installer.
+const STORE = process.argv[2] === "store";
 const VENV = path.join(BACKEND, ".venv-build");
 const VENV_PYTHON = WINDOWS ? path.join(VENV, "Scripts", "python.exe") : path.join(VENV, "bin", "python");
 
@@ -52,7 +59,11 @@ run("Packing the backend (PyInstaller)", VENV_PYTHON, ["-m", "PyInstaller", "bac
 // 3. The pages
 run("Building the pages (Vite)", "npm", ["run", "build"], FRONTEND);
 
-// 4. The installer
-run("Making the installer (electron-builder)", "npx", ["electron-builder", "--win", "nsis"], DESKTOP);
-
-console.log(`\n✓ Done: the installer is in ${path.join(DESKTOP, "dist")}`);
+// 4. The installer, or the Store package (the "appx" settings in package.json)
+if (STORE) {
+  run("Making the Store package (electron-builder, appx)", "npx", ["electron-builder", "--win", "appx"], DESKTOP);
+  console.log(`\n✓ Done: the Store package (.appx) is in ${path.join(DESKTOP, "dist")}. Upload it in Partner Center.`);
+} else {
+  run("Making the installer (electron-builder)", "npx", ["electron-builder", "--win", "nsis"], DESKTOP);
+  console.log(`\n✓ Done: the installer is in ${path.join(DESKTOP, "dist")}`);
+}

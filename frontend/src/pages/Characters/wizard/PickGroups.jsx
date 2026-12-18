@@ -3,7 +3,7 @@ import { INK, InkText } from "../../../styles/parchment";
 import { Chevron } from "../../../styles/parchmentForm";
 import { labelFromId } from "../../Catalogues/catalogueHelpers";
 import { AbilityChoice, BundleChoice, PoolChoice } from "./ChoiceList";
-import { ChoiceHead, Note, Pick, PickRow } from "./wizardInk";
+import { ChoiceHead, LevelFilter, Note, Pick, PickRow, useLevelFilter } from "./wizardInk";
 import { asList, countsByLevel, distribute, groupOptions } from "./classPicks";
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -48,6 +48,7 @@ function GroupChoice({ group, own, onPick, rolled, onView }) {
   const picked = [...new Set([...mine, ...rolledPicks])];
   const left = Math.max(0, group.count - mine.length);
   const [open, setOpen] = useState(true);
+  const byLevel = useLevelFilter(options, group.grant === "spells");
 
   const write = (values) => {
     const lists = distribute(group, values, options);
@@ -66,9 +67,9 @@ function GroupChoice({ group, own, onPick, rolled, onView }) {
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const opts = options.filter((o) => !q || optionLabel(o).toLowerCase().includes(q));
+    const opts = options.filter((o) => (q ? optionLabel(o).toLowerCase().includes(q) : picked.includes(o.value) || byLevel.keep(o)));
     return [...opts.filter((o) => picked.includes(o.value)), ...opts.filter((o) => !picked.includes(o.value))];
-  }, [options, query, picked]);
+  }, [options, query, picked, byLevel.level]); // eslint-disable-line react-hooks/exhaustive-deps
   const visible = all || query ? shown : shown.slice(0, SHOW_FIRST);
   const split = group.members.length > 1 ? `levels ${countsByLevel(group)}` : null;
 
@@ -91,6 +92,8 @@ function GroupChoice({ group, own, onPick, rolled, onView }) {
       {!open ? null : options.length === 0 ? (
         <Note>Nothing to choose from here.</Note>
       ) : (
+        <>
+        {!query && <LevelFilter levels={byLevel.levels} value={byLevel.level} onChange={byLevel.setLevel} />}
         <PickRow>
           {visible.map((o) => {
             const on = picked.includes(o.value);
@@ -116,6 +119,7 @@ function GroupChoice({ group, own, onPick, rolled, onView }) {
             </button>
           )}
         </PickRow>
+        </>
       )}
     </Fold>
   );

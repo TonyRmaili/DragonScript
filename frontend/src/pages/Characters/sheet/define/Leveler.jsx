@@ -1,7 +1,8 @@
 import React, { useCallback, useMemo, useState } from "react";
 import useCharStore from "../../../../store/CharStore";
 import { INK, InkButton, InkNumber, InkText, Mark } from "../../../../styles/parchment";
-import { Segmented } from "../../../../styles/parchmentForm";
+import { Segmented, chipBtn } from "../../../../styles/parchmentForm";
+import useStoredState from "../../../../utils/useStoredState";
 import PickGroups from "../../wizard/PickGroups";
 import WhatYouGet from "../../wizard/WhatYouGet";
 import { gainsByLevel, groupChoices } from "../../wizard/classPicks";
@@ -28,6 +29,31 @@ import { requirementProblem } from "./generalHelpers";
    ═══════════════════════════════════════════════════════════════════ */
 
 const newSeed = () => Math.floor(Math.random() * 1e9);
+
+/* Which editions the spell, feat and optional-feature lists offer (the
+   random fill too). At least one stays on; with both, the 2014 versions
+   are marked "classic". */
+const EDITIONS = [
+  { id: "one", label: "Modern (2024)" },
+  { id: "classic", label: "Classic (2014)" },
+];
+
+function EditionPick({ value, onChange }) {
+  const toggle = (id) => {
+    const next = value.includes(id) ? value.filter((v) => v !== id) : [...value, id];
+    if (next.length) onChange(EDITIONS.map((e) => e.id).filter((e) => next.includes(e)));
+  };
+  return (
+    <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm" title="Which editions the spells, feats and other options come from. Pick both to see every version.">
+      <span className={`text-xs italic ${INK.faint}`}>editions</span>
+      {EDITIONS.map((e) => (
+        <button key={e.id} type="button" aria-pressed={value.includes(e.id)} onClick={() => toggle(e.id)} className={chipBtn(value.includes(e.id))}>
+          {e.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 const small = `text-[11px] font-semibold uppercase tracking-[0.25em] ${INK.faint}`;
 
 /* ─── − level + ──────────────────────────────────────────────────── */
@@ -124,6 +150,7 @@ export function LevelUpForm({ ch, classId, name, onClose }) {
   const [viaOf, setViaOf] = useState({});
   const [random, setRandom] = useState(false);
   const [seed, setSeed] = useState(newSeed);
+  const [editions, setEditions] = useStoredState(`sheet.leveler.${ch?.id}.editions`, ["one"]);
   const [hp, setHp] = useState({ how: "average", value: null });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState(null);
@@ -140,8 +167,9 @@ export function LevelUpForm({ ch, classId, name, onClose }) {
       random,
       seed: random ? seed : undefined,
       hp: hp.how === "average" || hp.value == null ? { how: "average" } : hp,
+      editions,
     };
-  }, [classId, root, picks, viaOf, random, seed, hp]);
+  }, [classId, root, picks, viaOf, random, seed, hp, editions]);
 
   const { data: preview, loading, error } = useServerPreview(body, previewLevel);
 
@@ -218,6 +246,7 @@ export function LevelUpForm({ ch, classId, name, onClose }) {
       <div className="grid grid-cols-1 gap-x-10 gap-y-6 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0">
           <div className={`mb-2 ${small}`}>Picks</div>
+          <EditionPick value={editions} onChange={setEditions} />
           {preview ? (
             <PickGroups groups={groups} own={own} onPick={onPick} rolled={random} onView={onView} ownerLabel={labelOf} empty="Nothing to choose at this level." />
           ) : (

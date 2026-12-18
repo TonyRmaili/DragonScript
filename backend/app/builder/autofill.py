@@ -78,6 +78,7 @@ class _Filler:
         self.abilities = dict(data.get("abilities") or {})
         self.hp = dict(data.get("hp") or {"mode": "average"})
         self.target = data.get("target_level")
+        self.editions = data.get("editions")  # the leveler's edition selector (options._editions)
 
     def has(self, prefix):
         return any(str(l.get("from", "")).startswith(prefix) for l in self.layers)
@@ -171,6 +172,8 @@ class _Filler:
             have = _have(built)
             scores = ability_scores({"abilities": self.abilities, "layers": built["layers"]})
             self.state = state_of(built, self.abilities.get("base"), self.cat)
+            if self.editions:
+                self.state["editions"] = self.editions
             progress = False
             todo = [o for o in built["open"] if only is None or only(o["from"], built["layers"])]
             # Subclasses and feats first, on a round of their own: what they

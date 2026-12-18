@@ -1,7 +1,7 @@
 import { selKey } from "../../../../store/MinionStore";
 import { saveOf } from "../../../Campaigns/statblock/monsterStatblock";
 import { canRoll, rollOf } from "../../../../utils/featureRuntime";
-import { chargeKey, changeHp, changeUse, displayName, hpMaxOf, itemMaxUses, monsterAc } from "./minionHelpers";
+import { chargeKey, changeHp, changeUse, displayName, hpMaxOf, itemMaxUses, monsterAc, tempOf } from "./minionHelpers";
 
 /* ═══════════════════════════════════════════════════════════════════
    minionDice.js — minions' bridge to the dice tower.
@@ -105,7 +105,7 @@ export function unitTargets(minions, selected) {
       ...shared,
       key: selKey(minion.id, unit.id),
       name: `${displayName(minion)} ${index + 1}`,
-      hp: { cur: toInt(unit.hp, 0), max: hpMaxOf(minion), temp: 0 },
+      hp: { cur: toInt(unit.hp, 0), max: hpMaxOf(minion), temp: tempOf(unit) },
     }));
   });
 }

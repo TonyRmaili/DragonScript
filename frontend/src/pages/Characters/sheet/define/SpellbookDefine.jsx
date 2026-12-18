@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import useStoredState from "../../../../utils/useStoredState";
 import { useCatalogueStore } from "../../../../store/CatalogueStore";
 import { usePopupStore } from "../../../../store/PopupStore";
 import useCharStore from "../../../../store/CharStore";
@@ -356,11 +357,12 @@ function SpellDetail({ r, classes, onNote, onRemove, onCast, onAbility, onClass,
 
 /* ─── Catalogue pickers ──────────────────────────────────────────── */
 
-function SpellPicker({ have, onAdd, onView, onClose }) {
+// `remember`: where its level and edition picks are kept (the character's own).
+function SpellPicker({ have, onAdd, onView, onClose, remember }) {
   const spells = useCatalogueStore((s) => s.spells);
   const [query, setQuery] = useState("");
-  const [level, setLevel] = useState(null);
-  const [editions, setEditions] = useState(["one"]);
+  const [level, setLevel] = useStoredState(`${remember}.picker.level`, null);
+  const [editions, setEditions] = useStoredState(`${remember}.picker.editions`, ["one"]);
 
   useEffect(() => {
     const store = useCatalogueStore.getState();
@@ -432,10 +434,13 @@ export default function SpellbookDefine() {
   const [optionKey, setOptionKey] = useState(null);
   const [picking, setPicking] = useState(false);
   const [pickingOptions, setPickingOptions] = useState(false);
-  const [query, setQuery] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [filters, setFilters] = useState([]);
-  const [closed, setClosed] = useState([]); // folded levels
+  // The search, the filters and the folded levels are remembered per
+  // character, so moving around the app (or between characters) keeps them.
+  const remember = `sheet.spellbook.${ch?.id ?? "none"}`;
+  const [query, setQuery] = useStoredState(`${remember}.query`, "");
+  const [filtersOpen, setFiltersOpen] = useStoredState(`${remember}.filtersOpen`, false);
+  const [filters, setFilters] = useStoredState(`${remember}.filters`, []);
+  const [closed, setClosed] = useStoredState(`${remember}.closed`, []); // folded levels
   const [form, setForm] = useState(null); // { row } edit a copy · { row: null } your own
   const [notice, setNotice] = useState(null); // "Wizard has 25 of 25 prepared…"
 
@@ -626,7 +631,7 @@ export default function SpellbookDefine() {
           )}
           {picking && (
             <div className="mb-5">
-              <SpellPicker have={have} onAdd={(s) => now(addSpell(ch, s, room))} onView={(s) => openPopup("spell", s)} onClose={() => setPicking(false)} />
+              <SpellPicker have={have} remember={remember} onAdd={(s) => now(addSpell(ch, s, room))} onView={(s) => openPopup("spell", s)} onClose={() => setPicking(false)} />
             </div>
           )}
 

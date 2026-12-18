@@ -13,6 +13,7 @@ import {
   rechargeLabel,
   restoreAll,
   sectionFeatures,
+  tempOf,
 } from "./minionHelpers";
 
 /* One minion group at the table: unit HP tokens on top, the group's
@@ -35,12 +36,13 @@ const smallCaps = "text-[10px] font-semibold uppercase tracking-[0.18em] text-in
 function UnitToken({ index, unit, max, selected, onClick }) {
   const tone = hpTone(unit.hp, max);
   const down = unit.hp <= 0;
+  const temp = tempOf(unit);
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      title={`Unit ${index + 1}: ${unit.hp}/${max} HP${down ? " (down)" : ""}\nClick to select · Shift-click to select a range`}
+      title={`Unit ${index + 1}: ${unit.hp}/${max} HP${temp ? ` + ${temp} temp` : ""}${down ? " (down)" : ""}\nClick to select · Shift-click to select a range`}
       className={`relative flex w-[4.5rem] flex-col gap-1 overflow-hidden rounded-md border px-2 pb-1.5 pt-1 text-left transition ${
         selected ? "border-rubric bg-rubric/[0.07] ring-1 ring-rubric" : "border-rule/40 bg-page-light/60 hover:border-ink"
       } ${down ? "opacity-60" : ""}`}
@@ -49,6 +51,7 @@ function UnitToken({ index, unit, max, selected, onClick }) {
         <span className="text-[10px] font-semibold text-ink-faded">{index + 1}</span>
         <span className={`text-sm font-semibold tabular-nums ${tone.text}`}>
           {down ? "down" : unit.hp}
+          {temp > 0 && <span className="ml-0.5 text-[11px] text-info">+{temp}</span>}
         </span>
       </span>
       <span className="h-1 w-full overflow-hidden rounded-full bg-rule/20">
@@ -57,6 +60,12 @@ function UnitToken({ index, unit, max, selected, onClick }) {
           style={{ width: `${Math.max(0, Math.min(100, (unit.hp / max) * 100))}%` }}
         />
       </span>
+      {temp > 0 && (
+        // temporary HP: a blue bar under the HP bar, against the same max
+        <span className="-mt-0.5 h-1 w-full overflow-hidden rounded-full bg-info/15">
+          <span className="block h-full rounded-full bg-info" style={{ width: `${Math.min(100, (temp / max) * 100)}%` }} />
+        </span>
+      )}
     </button>
   );
 }

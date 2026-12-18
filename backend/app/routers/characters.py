@@ -23,7 +23,7 @@ Play (app/builder/play.py; these used to be /combat/* in main.py):
 
 Leveling (app/builder/level.py; the General tab):
 
-    POST   /character/{id}/level/preview   {"class_id", "layers", "random", "hp"} -> the level-up form
+    POST   /character/{id}/level/preview   {"class_id", "layers", "random", "hp", "editions"} -> the level-up form
     POST   /character/{id}/level           same body -> {"character", "open", "problems"} (saved)
     POST   /character/{id}/level/down      {"class_id"} -> the whole character (saved)
 
@@ -232,6 +232,7 @@ class LevelRequest(BaseModel):
     random: bool = False
     hp: dict | None = None
     seed: int | None = None
+    editions: list[str] | None = None   # "one", "classic": what the lists offer
 
 
 class LevelDown(BaseModel):

@@ -124,8 +124,11 @@ def preview_swap(ch, kind, payload, cat, rng=None):
             if not meets(rec.get("prerequisites"), st):
                 unmet.append(rec.get("name") or frm)
     return {
+        # From the build, not the request: a feat picked a moment ago has
+        # its layer (and `via`) only there, and the page needs `via` to
+        # show that feat's own choices.
         "layers": [{k: l.get(k) for k in ("from", "via", "label", "picks") if l.get(k) is not None}
-                   for l in skeleton if l["from"] in froms],
+                   for l in layers if l["from"] in froms],
         "labels": {l["from"]: l.get("label") for l in layers if l["from"] in froms},
         "choices": [_choice_view(c, missing, cat, have, state) for c in built["choices"] if c["from"] in froms],
         "open": [o for o in built["open"] if o["from"] in froms],

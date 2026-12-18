@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { INK, InkText } from "../../../styles/parchment";
 import { ABILITY_SHORT, labelFromId } from "../../Catalogues/catalogueHelpers";
-import { ChoiceHead, Note, Pick, PickRow } from "./wizardInk";
+import { ChoiceHead, LevelFilter, Note, Pick, PickRow, useLevelFilter } from "./wizardInk";
 
 /* ═══════════════════════════════════════════════════════════════════
    ChoiceList — draws the choices the server's preview sends
@@ -29,6 +29,7 @@ export function PoolChoice({ c, own, onPick, rolled, onView }) {
   const [all, setAll] = useState(false);
   const picked = asList(own ?? (rolled ? c.picked : null));
   const count = c.count || 1;
+  const byLevel = useLevelFilter(c.options, c.grant === "spells");
 
   const toggle = (value) => {
     const cur = asList(own);
@@ -42,10 +43,10 @@ export function PoolChoice({ c, own, onPick, rolled, onView }) {
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const opts = (c.options || []).filter((o) => !q || optionLabel(o).toLowerCase().includes(q));
+    const opts = (c.options || []).filter((o) => (q ? optionLabel(o).toLowerCase().includes(q) : picked.includes(o.value) || byLevel.keep(o)));
     // what's picked first, so it never scrolls out of sight
     return [...opts.filter((o) => picked.includes(o.value)), ...opts.filter((o) => !picked.includes(o.value))];
-  }, [c.options, query, picked]);
+  }, [c.options, query, picked, byLevel.level]); // eslint-disable-line react-hooks/exhaustive-deps
   const visible = all || query ? shown : shown.slice(0, SHOW_FIRST);
   const left = Math.max(0, count - asList(own).length);
 
@@ -63,6 +64,8 @@ export function PoolChoice({ c, own, onPick, rolled, onView }) {
       {(c.options || []).length === 0 ? (
         <Note>Nothing to choose from here.</Note>
       ) : (
+        <>
+        {!query && <LevelFilter levels={byLevel.levels} value={byLevel.level} onChange={byLevel.setLevel} />}
         <PickRow>
           {visible.map((o) => {
             const on = picked.includes(o.value);
@@ -87,6 +90,7 @@ export function PoolChoice({ c, own, onPick, rolled, onView }) {
             </button>
           )}
         </PickRow>
+        </>
       )}
     </div>
   );

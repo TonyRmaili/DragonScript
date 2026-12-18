@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useCatalogueStore } from "../../../../store/CatalogueStore";
 import useCharStore from "../../../../store/CharStore";
-import { usePersistedOpen } from "../../../../utils/SectionCard";
 import ClassProgressionTable from "../../../Catalogues/Classes/ClassProgressionTable";
 import { INK, InkButton, InkSelect, ParchmentSheet, SubHeading, Title } from "../../../../styles/parchment";
 import { DefineSection, Hint, Segmented, addBtn } from "../../../../styles/parchmentForm";
@@ -16,9 +15,11 @@ import { classFeatureGroups, levelFrom, moveOwnClassFeature } from "./classHelpe
 
    Per class:
      the header      subclass, − level + (Leveler.jsx: − asks first, +
-                     opens the level-up form), hit die, the class table
+                     opens the level-up form), hit die
      Class features  the core features, by the level they came with
      <Subclass>      the subclass's features, by level
+   and at the bottom, Class tables: each class's table, at the
+   character's level in it ("show all" for every level).
    Every feature is the character's own copy: click a name to read or
    change it ("edited", "back to the book's"). "+ a feature" writes one
    of your own at the level you pick, core or subclass; it lives on that
@@ -89,11 +90,12 @@ function ByLevel({ groups, list, empty }) {
   );
 }
 
-function ClassSection({ cls, record, subRecord, ch, d, rows, patchChar, openKey, setOpenKey, leveling, onLevelUp, onLevelDown, onCloseForm, busy }) {
-  const [showTable, setShowTable] = usePersistedOpen(`class.progression.${cls.id}`, false);
+const subclassName = (cls) => cls.subclass_name || (cls.subclass ? labelOf(cls.subclass.split(":").pop()) : null);
+
+function ClassSection({ cls, record, ch, d, rows, patchChar, openKey, setOpenKey, leveling, onLevelUp, onLevelDown, onCloseForm, busy }) {
   const [writing, setWriting] = useState(false);
   const groups = useMemo(() => classFeatureGroups(rows, cls), [rows, cls]);
-  const subName = cls.subclass_name || (cls.subclass ? labelOf(cls.subclass.split(":").pop()) : null);
+  const subName = subclassName(cls);
 
   const add = (level, subclass) => {
     const from = levelFrom(cls.id, level);
@@ -153,21 +155,8 @@ function ClassSection({ cls, record, subRecord, ch, d, rows, patchChar, openKey,
           hit die <span className={`not-italic ${INK.ink}`}>{cls.hit_die}</span>
         </span>
         <span className={`text-xs ${INK.faint}`}>{cls.edition === "classic" ? "2014" : "2024"}</span>
-        <span className="ml-auto">
-          {record ? (
-            <InkButton onClick={() => setShowTable((v) => !v)} active={showTable}>
-              {showTable ? "hide table" : "table"}
-            </InkButton>
-          ) : (
-            <span className={`text-xs italic ${INK.faint}`}>not in the catalogue</span>
-          )}
-        </span>
+        {!record && <span className={`ml-auto text-xs italic ${INK.faint}`}>not in the catalogue</span>}
       </div>
-      {record && showTable && (
-        <div className="mb-4">
-          <ClassProgressionTable cls={record} subclasses={subRecord ? [subRecord] : []} />
-        </div>
-      )}
       {leveling && (
         <div className="mb-5">
           <LevelUpForm key={`${cls.id}@${cls.level}`} ch={ch} classId={cls.id} name={cls.name} onClose={onCloseForm} />
@@ -184,6 +173,30 @@ function ClassSection({ cls, record, subRecord, ch, d, rows, patchChar, openKey,
         </>
       )}
       <TakenOff ch={ch} patchChar={patchChar} test={(from, f) => from.startsWith(`class:${cls.id}@`) && !isOptionFeature(f)} />
+    </DefineSection>
+  );
+}
+
+/* Every class's table, one after another: the row for the character's
+   level in it, "show all" for the whole table. */
+function ClassTables({ list }) {
+  return (
+    <DefineSection title="Class tables" count={list.length} storageKey="define.class.tables">
+      <div className="space-y-6">
+        {list.map(({ cls, record, subRecord }) =>
+          record ? (
+            <ClassProgressionTable
+              key={cls.id}
+              cls={record}
+              subclasses={subRecord ? [subRecord] : []}
+              level={cls.level}
+              title={[cls.name, subclassName(cls), `level ${cls.level}`].filter(Boolean).join(" · ")}
+            />
+          ) : (
+            <Hint key={cls.id}>{cls.name} isn't in the catalogue, so there's no table for it.</Hint>
+          )
+        )}
+      </div>
     </DefineSection>
   );
 }
@@ -208,6 +221,13 @@ export default function ClassDefine() {
   const rows = useMemo(() => featureRows(ch, d), [ch, d]);
 
   if (!ch || !d) return null;
+
+  // Each class with its catalogue record (and its subclass's), for the sections and the tables.
+  const withRecords = d.classes.map((cls) => ({
+    cls,
+    record: (classes || []).find((c) => c.id === cls.id),
+    subRecord: cls.subclass ? (subclasses || []).find((s) => s.id === cls.subclass) : null,
+  }));
 
   const down = async (cls) => {
     if (!window.confirm(levelDownMessage(ch, cls.id, cls.name))) return;
@@ -269,12 +289,11 @@ export default function ClassDefine() {
         <Hint>No class yet: "+ add a class" takes a first level in one.</Hint>
       ) : (
         <div className="space-y-8">
-          {d.classes.map((cls) => (
+          {withRecords.map(({ cls, record }) => (
             <ClassSection
               key={cls.id}
               cls={cls}
-              record={(classes || []).find((c) => c.id === cls.id)}
-              subRecord={cls.subclass ? (subclasses || []).find((s) => s.id === cls.subclass) : null}
+              record={record}
               ch={ch}
               d={d}
               rows={rows}
@@ -292,6 +311,7 @@ export default function ClassDefine() {
               onLevelDown={() => down(cls)}
             />
           ))}
+          <ClassTables list={withRecords} />
         </div>
       )}
       <p className={`mt-6 text-xs italic ${INK.faint}`}>◆ = shown in Play · click a name for its card · "edit" changes your copy</p>

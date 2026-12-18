@@ -27,9 +27,21 @@ export function FeatureLine({ row, open, onToggle, onActive, onView, onRemove, h
   const words = [actionWords(row.action), riderTag ? `rider: ${riderTag} on ${row.rider.on === "saves" ? "saves" : row.rider.on === "both" ? "attacks and saves" : "attacks"}` : ""].filter(Boolean).join(" · ");
   const tags = [...actionTags(row.action).filter((t) => !(row.rider && row.action?.attack?.kind === "any")), ...(riderTag ? [{ tone: "damage", text: riderTag }] : [])];
   return (
-    <div className={`group flex items-baseline gap-1.5 py-[3px] ${row.active ? "" : "opacity-60"}`}>
+    <div className={`group flex items-baseline gap-1.5 py-[3px] ${row.active || row.riderOnly ? "" : "opacity-60"}`}>
       <span className="self-center">
-        <Switch checked={row.active} onChange={onActive} label={row.active ? "Shown in Play" : "Hidden in Play"} />
+        <Switch
+          checked={row.active}
+          onChange={onActive}
+          label={
+            row.riderOnly
+              ? row.active
+                ? "On every attack it fits, by itself (switch off to attach it by hand in Play)"
+                : "Attached by hand in Play (switch on to put it on every attack it fits)"
+              : row.active
+                ? "Shown in Play"
+                : "Hidden in Play"
+          }
+        />
       </span>
       <button
         type="button"

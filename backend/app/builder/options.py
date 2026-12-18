@@ -20,6 +20,13 @@ Spells, feats and optional features come in both editions under the same
 name (Animate Dead PHB and XPHB). A list offers each name once, the 2024
 ("one") version when there is one, and never a name the character
 already has in either edition.
+
+Editions: `state["editions"]` (the level-up form's selector: ["one"],
+["classic"] or both) keeps such a list to those editions. With both, the
+form lists both versions of a name (the 2014 one marked "classic"); the
+randomizer still takes each name once. A list the data names spell by
+spell, and subclasses (they follow their class), are never filtered; a
+list the editions would leave empty is offered whole.
 """
 
 try:
@@ -99,10 +106,26 @@ def _taken_names(choice, cat, ids):
     return {_name(cat.get(cat_name, i)) for i in ids} - {""}
 
 
+def _editions(state):
+    """The editions to offer, or None for any."""
+    eds = set((state or {}).get("editions") or [])
+    return eds or None
+
+
+def _edition(rec):
+    return (rec or {}).get("edition") or "one"
+
+
 def _pairs(choice, cat, have, state, legal):
     pairs = _raw(choice, cat, have, state, legal)
     if isinstance(choice.get("grant"), str) and choice["grant"] in NAMED and not isinstance(choice.get("from"), list):
-        pairs = _one_per_name(pairs)
+        eds = _editions(state)
+        if eds:
+            # Nothing of those editions fits (a 2024 class's feat choice
+            # asks for feat categories 2014 feats don't have): offer all.
+            pairs = [(v, rec) for v, rec in pairs if not rec or _edition(rec) in eds] or pairs
+        if legal or not eds or len(eds) < 2:
+            pairs = _one_per_name(pairs)
     return pairs
 
 
@@ -123,6 +146,7 @@ def described(choice, cat, have, state, picked=()):
     picked = list(picked or [])
     taken = set((have or {}).get(_kind_key(choice), set())) - set(picked)
     names = _taken_names(choice, cat, taken)
+    both = len(_editions(state) or ()) > 1
     out, seen = [], set()
     for v, rec in _pairs(choice, cat, have, state, legal=False):
         if v in seen or ((v in taken or (_name(rec) and _name(rec) in names)) and not (rec or {}).get("repeatable")):
@@ -133,12 +157,17 @@ def described(choice, cat, have, state, picked=()):
             row["label"] = rec.get("name")
             if choice.get("grant") == "spells":
                 row["note"] = "cantrip" if rec.get("level") == 0 else f"level {rec.get('level')}"
+                row["level"] = rec.get("level")  # the pickers' level filter
             elif choice.get("grant") == "feats" and rec.get("category"):
                 row["note"] = rec["category"].replace("_", " ")
             if choice.get("grant") in ("feats", "optional_features") and not meets(rec.get("prerequisites"), state or {}):
                 row["unmet"] = True
+            if both and _edition(rec) == "classic":
+                row["note"] = " · ".join(x for x in (row.get("note"), "classic") if x)
         out.append(row)
-    for v in picked:  # a pick the list no longer offers stays visible
+    for v in picked:  # a pick the list no longer offers (another edition) stays visible
         if v not in seen:
-            out.append({"value": v, "label": None, "note": "not on the list"})
+            grant = choice.get("grant")
+            rec = cat.get(LABEL_CATEGORY[grant], v) if isinstance(grant, str) and grant in LABEL_CATEGORY else None
+            out.append({"value": v, "label": (rec or {}).get("name"), "note": "not on the list"})
     return out

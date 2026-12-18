@@ -38,6 +38,7 @@ export default function Items() {
   const [tags, setTags] = useStoredState("catalogue.items.tags", []);
   const [tiers, setTiers] = useStoredState("catalogue.items.tiers", []);
   const [has, setHas] = useStoredState("catalogue.items.has", []);
+  const [weaponCategories, setWeaponCategories] = useStoredState("catalogue.items.weaponCategories", []);
   const [properties, setProperties] = useStoredState("catalogue.items.properties", []);
   const [masteries, setMasteries] = useStoredState("catalogue.items.masteries", []);
   const [damageTypes, setDamageTypes] = useStoredState("catalogue.items.damageTypes", []);
@@ -65,6 +66,8 @@ export default function Items() {
       tags: collectUnique(items, "item_tags"),
       tiers: collectUnique(items, "tier"),
       has: Object.keys(HAS_LABELS).filter((k) => (items || []).some((it) => itemHas(it).includes(k))),
+      // simple, martial, and any other a weapon is given (none = left out)
+      weaponCategories: collectUnique(items, (it) => it.weapon?.category || null),
       properties: collectUnique(items, (it) => it.weapon?.properties),
       masteries: collectUnique(items, (it) => it.weapon?.mastery),
       damageTypes: collectUnique(items, (it) => it.weapon?.damage?.type),
@@ -85,17 +88,18 @@ export default function Items() {
             passesAny(tags, it.item_tags) &&
             passesAny(tiers, [it.tier]) &&
             passesAny(has, itemHas(it)) &&
+            passesAny(weaponCategories, [it.weapon?.category]) &&
             passesAny(properties, it.weapon?.properties) &&
             passesAny(masteries, it.weapon?.mastery) &&
             passesAny(damageTypes, [it.weapon?.damage?.type]) &&
             matchesQuery(it, query)
         )
         .sort(byName),
-    [items, showMembers, editions, sources, kinds, rarities, types, tags, tiers, has, properties, masteries, damageTypes, query]
+    [items, showMembers, editions, sources, kinds, rarities, types, tags, tiers, has, weaponCategories, properties, masteries, damageTypes, query]
   );
 
-  const all = [editions, sources, kinds, rarities, types, tags, tiers, has, properties, masteries, damageTypes];
-  const setters = [setEditions, setSources, setKinds, setRarities, setTypes, setTags, setTiers, setHas, setProperties, setMasteries, setDamageTypes];
+  const all = [editions, sources, kinds, rarities, types, tags, tiers, has, weaponCategories, properties, masteries, damageTypes];
+  const setters = [setEditions, setSources, setKinds, setRarities, setTypes, setTags, setTiers, setHas, setWeaponCategories, setProperties, setMasteries, setDamageTypes];
   const activeCount = all.reduce((n, l) => n + l.length, 0) + (showMembers ? 1 : 0);
   const clearAll = () => {
     setters.forEach((s) => s([]));
@@ -160,6 +164,11 @@ export default function Items() {
             {options.tiers.length > 0 && (
               <FilterSection title="Tier" defaultOpen={false}>
                 <ChipToggles options={options.tiers} selected={tiers} labelOf={titleCase} onToggle={toggler(setTiers)} />
+              </FilterSection>
+            )}
+            {options.weaponCategories.length > 0 && (
+              <FilterSection title="Weapon Category">
+                <ChipToggles options={options.weaponCategories} selected={weaponCategories} labelOf={labelFromId} onToggle={toggler(setWeaponCategories)} />
               </FilterSection>
             )}
             <FilterSection title="Weapon Properties" defaultOpen={false}>

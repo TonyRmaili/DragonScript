@@ -101,9 +101,10 @@ def _skeleton(ch, class_id, payload):
     return root, recipe(ch) + [l for l in new if l["from"] == root or l.get("via")]
 
 
-def _fill_new(skeleton, ch, cat, rng, root):
-    """Answer every open choice of the new layers (only theirs)."""
-    f = _Filler({"layers": skeleton, "abilities": deepcopy(ch.get("abilities") or {}), "hp": {}}, cat, rng)
+def _fill_new(skeleton, ch, cat, rng, root, editions=None):
+    """Answer every open choice of the new layers (only theirs), from the
+    editions the player keeps (None: any)."""
+    f = _Filler({"layers": skeleton, "abilities": deepcopy(ch.get("abilities") or {}), "hp": {}, "editions": editions}, cat, rng)
     classes = [cat.get("classes", cid) for cid in _levels({"layers": skeleton})]
     _, tiers = priority([c for c in classes if c], (ch.get("abilities") or {}).get("base") or {})
     built = f.fill_choices(tiers, only=lambda frm, layers: frm in _new_froms(layers, root))
@@ -113,7 +114,7 @@ def _fill_new(skeleton, ch, cat, rng, root):
 def _build(ch, class_id, payload, cat, rng):
     root, skeleton = _skeleton(ch, class_id, payload)
     if (payload or {}).get("random"):
-        skeleton, built = _fill_new(skeleton, ch, cat, rng or random.Random(), root)
+        skeleton, built = _fill_new(skeleton, ch, cat, rng or random.Random(), root, (payload or {}).get("editions"))
     else:
         built = build(skeleton, cat, (ch.get("abilities") or {}).get("base"))
     return root, skeleton, built
@@ -247,12 +248,17 @@ def preview_level(ch, class_id, payload, cat, rng=None):
     froms = _new_froms(layers, root)
     have = _have(built)
     state = state_of(built, (ch.get("abilities") or {}).get("base"), cat)
+    if (payload or {}).get("editions"):
+        state["editions"] = payload["editions"]
     missing = {(o["from"], o["path"]): o["missing"] for o in built["open"]}
     return {
         "from": root,
         "level": int(root.rsplit("@", 1)[1]),
+        # From the build, not the request: a feat picked a moment ago has
+        # its layer (and `via`) only there, and the page needs `via` to
+        # show that feat's own choices.
         "layers": [{k: l.get(k) for k in ("from", "via", "label", "picks") if l.get(k) is not None}
-                   for l in skeleton if l["from"] in froms],
+                   for l in layers if l["from"] in froms],
         "choices": [_choice_view(c, missing, cat, have, state) for c in built["choices"] if c["from"] in froms],
         "open": [o for o in built["open"] if o["from"] in froms],
         "problems": [p for p in built["problems"] if p.get("from") in froms],

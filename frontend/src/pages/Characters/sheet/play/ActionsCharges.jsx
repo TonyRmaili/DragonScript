@@ -80,7 +80,8 @@ const riderLine = (o) => [partsText(o.damage), ...o.conditions.map(labelFromId)]
 
 /* The riders on a card, under it: "+ Boom ✕", and "+ rider" to attach one
    of the character's riders that fit (attacks, saves). Locked ones (a
-   weapon's own riders) have no ✕. */
+   weapon's own riders, and riders that ride on every attack by themselves:
+   ◆ on, in Define) have no ✕. */
 function RiderStrip({ options, attached, locked, onAttach, onDetach }) {
   if (!options.length) return null;
   const on = new Set(attached.map((o) => o.key));
@@ -88,7 +89,11 @@ function RiderStrip({ options, attached, locked, onAttach, onDetach }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 pl-3 pt-0.5 text-[11px] italic text-ink-faded">
       {attached.map((o) => (
-        <span key={o.key} className="inline-flex items-baseline gap-1" title={riderLine(o)}>
+        <span
+          key={o.key}
+          className="inline-flex items-baseline gap-1"
+          title={o.auto ? `${riderLine(o)} · on every attack by itself (switch its ◆ off in Define to attach it by hand)` : riderLine(o)}
+        >
           + {o.name}
           {!locked?.has(o.key) && (
             <button type="button" onClick={() => onDetach(o)} className="not-italic text-ink-faint hover:text-bad" aria-label={`Take ${o.name} off`} title="Take it off">
@@ -121,6 +126,9 @@ function spellMeta(sp) {
    (`weapon`: its row id); a non-weapon item's (a ring, a poison) fit any. */
 const ridersFitting = (all, { attack, save }, weaponIds, weapon = null) =>
   all.filter((o) => ((attack && o.on !== "saves") || (save && o.on !== "attacks")) && (!o.item || !weaponIds.has(o.item) || o.item === weapon));
+// The riders on a card: those that ride on everything by themselves, and those attached to it by hand.
+const onCard = (fits, picked) => fits.filter((o) => o.auto || picked.includes(o.key));
+const autoKeys = (attached) => new Set(attached.filter((o) => o.auto).map((o) => o.key));
 const riderChips = (attached) => [...new Set(attached.flatMap((o) => o.conditions))].map((c) => ({ tone: "plain", text: labelFromId(c) }));
 
 function Track({ label, cur, max, tone, onSpend, onRestore, note }) {
@@ -215,7 +223,7 @@ export default function ActionsCharges() {
     const fits = ridersFitting(allRiders, { attack: !!a.attack && a.attack.kind !== "any", save: !!a.save }, weaponIds).filter(
       (o) => o.key !== r.key && (!r.linked?.item || o.item !== r.linked.item.id),
     );
-    const attached = fits.filter((o) => r.riders.includes(o.key));
+    const attached = onCard(fits, r.riders);
     const setRiders = (keys) => save((c) => setFeatureFlag(c, r.from, r.feature.id, "riders", keys.length ? keys : undefined));
     return (
       <div key={r.key}>
@@ -243,7 +251,7 @@ export default function ActionsCharges() {
             : undefined
         }
       />
-      <RiderStrip options={fits} attached={attached} onAttach={(o) => setRiders([...r.riders, o.key])} onDetach={(o) => setRiders(r.riders.filter((k) => k !== o.key))} />
+      <RiderStrip options={fits} attached={attached} locked={autoKeys(attached)} onAttach={(o) => setRiders([...r.riders, o.key])} onDetach={(o) => setRiders(r.riders.filter((k) => k !== o.key))} />
       </div>
     );
   };
@@ -256,7 +264,7 @@ export default function ActionsCharges() {
     const own = fits.filter((o) => o.item === it.id);
     const locked = own.filter((o) => !o.toggle);
     const picked = asList(it.riders);
-    const attached = [...locked, ...own.filter((o) => o.toggle && o.isOn), ...fits.filter((o) => o.item !== it.id && picked.includes(o.key))];
+    const attached = [...locked, ...own.filter((o) => o.toggle && o.isOn), ...onCard(fits.filter((o) => o.item !== it.id), picked)];
     const attach = (o) =>
       save((c) => (o.item === it.id ? setFeatureFlag(c, o.from, o.featureId, "on", true) : patchItem(c, it.id, { riders: [...picked, o.key] })));
     const detach = (o) =>
@@ -270,7 +278,7 @@ export default function ActionsCharges() {
           detail={partsText(attached.length ? sumByType([...atk.damage, ...attached.flatMap((o) => o.damage)]) : atk.damage)}
           note={it.notes}
         />
-        <RiderStrip options={fits} attached={attached} locked={new Set(locked.map((o) => o.key))} onAttach={attach} onDetach={detach} />
+        <RiderStrip options={fits} attached={attached} locked={new Set([...locked.map((o) => o.key), ...autoKeys(attached)])} onAttach={attach} onDetach={detach} />
       </div>
     );
   };
@@ -283,7 +291,7 @@ export default function ActionsCharges() {
     const main = r.actions.find((a) => (a.action?.attack && a.action.attack.kind !== "any") || a.action?.save)?.action || null;
     const fits = main ? ridersFitting(allRiders, { attack: !!main.attack, save: !!main.save }, weaponIds).filter((o) => !o.key.startsWith(`${r.key}~`)) : [];
     const picked = asList(r.spell.riders);
-    const attached = fits.filter((o) => picked.includes(o.key));
+    const attached = onCard(fits, picked);
     const setRiders = (keys) => save((c) => patchSpell(c, r.from, r.spell.id, { riders: keys.length ? keys : undefined }));
     return (
       <div key={r.key}>
@@ -303,7 +311,7 @@ export default function ActionsCharges() {
         }
         toggle={r.isToggle ? { on: r.on, onChange: (v) => save((c) => setSpellOn(c, r.from, r.spell, v)) } : undefined}
       />
-      <RiderStrip options={fits} attached={attached} onAttach={(o) => setRiders([...picked, o.key])} onDetach={(o) => setRiders(picked.filter((k) => k !== o.key))} />
+      <RiderStrip options={fits} attached={attached} locked={autoKeys(attached)} onAttach={(o) => setRiders([...picked, o.key])} onDetach={(o) => setRiders(picked.filter((k) => k !== o.key))} />
       </div>
     );
   };

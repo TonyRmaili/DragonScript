@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { fieldCls, hintCls, labelCls, addRowCls, removeRowCls } from "../catalogueStyle";
 import { ChipToggles, CurrencyEditor, DiceField, EntryPicker, FoldChips, Segmented } from "../catalogueParts";
 import { toggleIn, labelFromId, numOrNull, nameFromId, formatRarity, RARITY_ORDER, DAMAGE_TYPES, CLASS_IDS } from "../catalogueHelpers";
@@ -32,10 +32,10 @@ export const TIERS = [
   { value: "minor", label: "minor" },
   { value: "major", label: "major" },
 ];
-const WEAPON_CATEGORY = [
-  { value: "simple", label: "simple" },
-  { value: "martial", label: "martial" },
-];
+// The weapon categories offered; "other…" writes any other ("firearm"),
+// and one written on any loaded item is offered too (known.weaponCategories).
+const WEAPON_CATEGORY = ["simple", "martial", "advanced", "exotic"];
+const OTHER = "__other";
 const WEAPON_KIND = [
   { value: "melee", label: "melee" },
   { value: "ranged", label: "ranged" },
@@ -174,10 +174,42 @@ export function WeaponFields({ value: w, onChange, known, variant = false }) {
   const keep = variant ? [{ value: "", label: "the base's" }] : [];
   const extra = w.extra || [];
   const setExtra = (list) => onChange({ extra: list });
+  // the categories to pick from: the usual four, then any the data has
+  const categories = union(WEAPON_CATEGORY, known?.weaponCategories);
+  const listed = !w.category || categories.includes(w.category);
+  // "other…": typing a category of your own (open while it's one not in the list)
+  const [writing, setWriting] = useState(!listed);
+  const pick = (v) => {
+    if (v === OTHER) {
+      setWriting(true);
+      if (listed) onChange({ category: "" });
+      return;
+    }
+    setWriting(false);
+    onChange({ category: v });
+  };
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-x-8 gap-y-2">
-        <Segmented size="sm" options={[...keep, ...WEAPON_CATEGORY]} value={w.category} onChange={(v) => onChange({ category: v })} />
+        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <Segmented
+            size="sm"
+            options={[...keep, ...categories.map((v) => ({ value: v, label: v })), { value: OTHER, label: "other…", hint: "A category of your own" }]}
+            value={writing ? OTHER : w.category}
+            onChange={pick}
+          />
+          {writing && (
+            <input
+              type="text"
+              value={w.category || ""}
+              onChange={(e) => onChange({ category: e.target.value.toLowerCase() })}
+              placeholder="e.g. firearm"
+              aria-label="Weapon category"
+              autoFocus
+              className={`${fieldCls} !w-32`}
+            />
+          )}
+        </span>
         <Segmented size="sm" options={[...keep, ...WEAPON_KIND]} value={w.kind} onChange={(v) => onChange({ kind: v })} />
       </div>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">

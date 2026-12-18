@@ -153,6 +153,7 @@ export default function ItemCardForm({ open, onClose, editingItem = null, copyFr
       tags: collectUnique(items, "item_tags"),
       properties: collectUnique(items, (it) => it.weapon?.properties),
       masteries: collectUnique(items, (it) => it.weapon?.mastery),
+      weaponCategories: collectUnique(items, (it) => it.weapon?.category || null),
       baseItems: (items || []).filter((it) => it.base),
       realItems: (items || []).filter((it) => it.kind === "item"),
     }),

@@ -3,13 +3,13 @@ import { openDiceTower } from "../../../../components/dice/DiceTowerWindow";
 import useMinionStore, { selKey } from "../../../../store/MinionStore";
 import MinionPlayCard from "./MinionPlayCard";
 import { blankNumber, note, stamp } from "../play/PlayParts";
-import { changeHp, setUnitHp } from "./minionHelpers";
+import { changeHp, grantTemp, setUnitHp } from "./minionHelpers";
 
 /* Play section for minions.
    Which units are selected is screen state (never saved), kept in the
    minion store so the dice tower's Minions tab sees the same selection.
-   The bar on top applies damage, healing or an exact HP value to every
-   selected unit, across all groups, in one save per group; "Dice tower"
+   The bar on top applies damage, healing, temporary HP or an exact HP
+   value to every selected unit, across all groups, in one save per group; "Dice tower"
    opens the tower on its Minions tab for attacks and saves.
    Written on the Play sheet: the bar is a line with a hairline under it,
    the groups are headings, no boxes. */
@@ -83,6 +83,7 @@ export default function MinionsPlay() {
       let next = m;
       if (mode === "damage") next = changeHp(m, ids, -amountNum);
       else if (mode === "heal") next = changeHp(m, ids, amountNum);
+      else if (mode === "temp") next = grantTemp(m, ids, amountNum);
       else ids.forEach((id) => (next = setUnitHp(next, id, amountNum)));
       changed.push(next);
     }
@@ -128,6 +129,15 @@ export default function MinionsPlay() {
           className={`${barBtn} ${stamp("good")}`}
         >
           Heal
+        </button>
+        <button
+          type="button"
+          onClick={() => apply("temp")}
+          disabled={!amountOk || !count}
+          title="Give the selected units this many temporary HP. They don't stack: a unit keeps the higher. 0 clears them."
+          className={`${barBtn} ${stamp("plain")}`}
+        >
+          Temp HP
         </button>
         <button
           type="button"

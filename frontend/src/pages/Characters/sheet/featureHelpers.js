@@ -238,15 +238,24 @@ export function featureRows(ch, d) {
 /* Every rider the character can attach to an attack or a save card in
    Play: the riders among their features (Custom, class, feats, equipped
    items) and their ready spells that ride on an attack (Hex, Hunter's
-   Mark). `rows`: featureRows; `spells`: spellbookHelpers.spellRows. */
+   Mark). `rows`: featureRows; `spells`: spellbookHelpers.spellRows.
+
+   A rider with no card of its own (riderOnly: Custom's Riders, a feature
+   that only adds damage) uses its ◆ switch for this: on, it rides on
+   every attack and save card it fits by itself (`auto`); off, it's
+   attached by hand ("+ rider"), card by card. An item's own riders keep
+   their own rules (on their weapon; a switched one by its switch). A
+   feature with a card of its own is offered only while it's in Play. */
 export function riderOptions(rows, spells = []) {
   const out = [];
   for (const r of rows) {
-    if (!r.rider || !r.active) continue;
+    if (!r.rider || (!r.active && !r.riderOnly)) continue;
+    const item = String(r.from).startsWith("item:") ? String(r.from).slice(5) : null;
     out.push({
       key: r.key, name: r.feature.name || "Rider", owner: r.owner, from: r.from, featureId: r.feature.id,
       damage: r.rider.damage, conditions: r.rider.conditions, on: r.rider.on,
-      toggle: r.isToggle, isOn: r.on, item: String(r.from).startsWith("item:") ? String(r.from).slice(5) : null,
+      toggle: r.isToggle, isOn: r.on, item,
+      auto: r.riderOnly && r.active && !item && (!r.isToggle || r.on),
     });
   }
   for (const s of spells) {

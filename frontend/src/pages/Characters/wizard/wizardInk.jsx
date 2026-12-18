@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { INK } from "../../../styles/parchment";
+import { chipBtn } from "../../../styles/parchmentForm";
 
 /* Small pieces the builder steps share, in the parchment style.
    (Page-wide pieces — headings, blanks, marks — live in styles/parchment.) */
@@ -88,3 +89,32 @@ export const Note = ({ children, tone = "faint", className = "" }) => (
 
 // The hairline that separates a picker from the choices it creates.
 export const Rule = () => <div className="my-5 h-px bg-rule/25" />;
+/* Spell picks by level: a list of spells of more than one level shows one
+   level at a time, the highest first ("3rd · 2nd · 1st · cantrips").
+   `on`: the list is spells (options carry `level`). Searching shows every
+   level; what's picked always shows. → { levels, level, setLevel, keep(o) } */
+const LEVEL_WORDS = ["cantrips", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
+
+export function useLevelFilter(options, on) {
+  const levels = useMemo(
+    () => (on ? [...new Set((options || []).map((o) => o.level).filter((l) => Number.isInteger(l)))].sort((a, b) => b - a) : []),
+    [options, on]
+  );
+  const [chosen, setLevel] = useState(null);
+  const level = levels.includes(chosen) ? chosen : levels[0] ?? null;
+  return { levels, level, setLevel, keep: (o) => levels.length < 2 || o.level === level };
+}
+
+export function LevelFilter({ levels, value, onChange }) {
+  if (levels.length < 2) return null;
+  return (
+    <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm" role="radiogroup" aria-label="Spell level">
+      <span className={`text-xs italic ${INK.faint}`}>level</span>
+      {levels.map((l) => (
+        <button key={l} type="button" role="radio" aria-checked={value === l} onClick={() => onChange(l)} className={chipBtn(value === l)}>
+          {LEVEL_WORDS.at(l) || `level ${l}`}
+        </button>
+      ))}
+    </div>
+  );
+}

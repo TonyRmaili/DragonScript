@@ -12,7 +12,8 @@ import { buildMinion, displayName, hpMaxOf, monsterAc, monsterSubtitle, resizeUn
    "+ from the bestiary": a row's "add" adds one straight away (more with
    the "How many" stepper). Each group: how many, max HP, and "edit": the
    monster card (MonsterCardForm, sheet mode) for this group's own
-   statblock, its nickname, and whether the catalogue gets it too. */
+   statblock, its nickname, and whether the catalogue gets it too.
+   (Temporary HP are given in Play, to the units picked there.) */
 
 // −  n  +  for the number of units. The number can be typed; it's applied
 // on Enter or when leaving the field, so typing "12" doesn't first shrink

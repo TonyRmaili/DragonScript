@@ -55,6 +55,31 @@ export const makeUnit = (monster, hp) => ({
   charges: freshCharges(monster),
 });
 
+/* ─── Temporary HP ───────────────────────────────────────────────── */
+// unit.temp: the unit's temporary HP (left out when 0), given in Play to
+// the selected units. It's the sheet's own state, like HP: never part of
+// the statblock, so never saved to the catalogue. Damage takes it first;
+// healing doesn't touch it.
+
+export const tempOf = (unit) => Math.max(0, toInt(unit?.temp, 0));
+
+const withTemp = (unit, temp) => {
+  const t = clamp(toInt(temp, 0), 0, 9999);
+  const { temp: _old, ...rest } = unit;
+  return t > 0 ? { ...rest, temp: t } : rest;
+};
+
+// Grant `amount` temp HP to some units. Temp HP don't stack: a unit keeps
+// whichever is higher, what it has or the new amount. 0 clears them.
+export const grantTemp = (minion, unitIds, amount) => {
+  const ids = new Set(unitIds);
+  const n = toInt(amount, 0);
+  return {
+    ...minion,
+    units: (minion.units || []).map((u) => (ids.has(u.id) ? withTemp(u, n > 0 ? Math.max(tempOf(u), n) : 0) : u)),
+  };
+};
+
 // A new minion group, ready to POST. The server adds id and created_at.
 export const buildMinion = (monster, count = 1) => {
   // The catalogue's own bookkeeping is not part of the copy. A variant's
@@ -134,16 +159,17 @@ export const setHpMax = (minion, value) => {
   return { ...minion, hp_max: newMax, units };
 };
 
-// Add (heal) or subtract (damage) HP for the given unit ids.
+// Add (heal) or subtract (damage) HP for the given unit ids. Damage
+// takes temporary HP first.
 export const changeHp = (minion, unitIds, delta) => {
   const hpMax = hpMaxOf(minion);
   const ids = new Set(unitIds);
-  return {
-    ...minion,
-    units: (minion.units || []).map((u) =>
-      ids.has(u.id) ? { ...u, hp: clamp(toInt(u.hp) + delta, 0, hpMax) } : u
-    ),
+  const hit = (u) => {
+    if (delta >= 0) return { ...u, hp: clamp(toInt(u.hp) + delta, 0, hpMax) };
+    const fromTemp = Math.min(tempOf(u), -delta);
+    return withTemp({ ...u, hp: clamp(toInt(u.hp) + delta + fromTemp, 0, hpMax) }, tempOf(u) - fromTemp);
   };
+  return { ...minion, units: (minion.units || []).map((u) => (ids.has(u.id) ? hit(u) : u)) };
 };
 
 export const setUnitHp = (minion, unitId, value) => {
